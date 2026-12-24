@@ -22,8 +22,8 @@ A web-based information system for electing a leader electronically. It separate
 Prerequisites: PHP 8.2 or later, Composer, and Node.js.
 
 ```bash
-git clone https://github.com/rifkihariyanto25/Evoting-Laravel.git
-cd Evoting-Laravel
+git clone https://github.com/rifkihariyanto25/laravel-evoting.git
+cd laravel-evoting
 composer install
 npm install
 cp .env.example .env
