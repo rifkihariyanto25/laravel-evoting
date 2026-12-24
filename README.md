@@ -1,15 +1,15 @@
-# E-Voting Pemilihan Ketua
+# Leader Election E-Voting
 
-Sistem informasi berbasis web untuk pemilihan ketua secara elektronik. Aplikasi ini memisahkan hak akses admin dan pemilih dengan peran dan izin.
+A web-based information system for electing a leader electronically. It separates admin and voter access with roles and permissions.
 
-## Fitur
+## Features
 
-- Pengelolaan kandidat, pemilih, pengguna, dan peran
-- Pemungutan suara oleh pemilih melalui dasbor
-- Perhitungan suara setiap kandidat
-- Hak akses berbasis peran dan izin
+- Candidate, voter, user, and role management
+- Voting through the voter dashboard
+- Vote counting for each candidate
+- Access control based on roles and permissions
 
-## Teknologi
+## Tech Stack
 
 - Laravel 11
 - PHP 8.2
@@ -17,9 +17,9 @@ Sistem informasi berbasis web untuk pemilihan ketua secara elektronik. Aplikasi 
 - SB Admin (Bootstrap)
 - MySQL
 
-## Cara Menjalankan
+## Getting Started
 
-Prasyarat: PHP 8.2 atau lebih baru, Composer, dan Node.js.
+Prerequisites: PHP 8.2 or later, Composer, and Node.js.
 
 ```bash
 git clone https://github.com/rifkihariyanto25/Evoting-Laravel.git
@@ -34,6 +34,6 @@ npm run build
 php artisan serve
 ```
 
-Sesuaikan koneksi basis data pada berkas `.env` sebelum menjalankan migrasi.
+Set the database connection in `.env` before running the migrations.
 
-Akun admin awal dibuat oleh `database/seeders/UserSeeder.php`. Ganti kata sandinya sebelum aplikasi digunakan.
+The initial admin account is created by `database/seeders/UserSeeder.php`. Change its password before using the application.
