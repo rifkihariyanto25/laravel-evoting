@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $election->closed_at ? 'Hasil pemilihan' : 'Memilih')
+@section('title', $election->closed_at ? 'Hasil pemilihan' : ($voter?->voted_at ? 'Suara Anda sudah masuk' : 'Memilih'))
 
 @section('content')
 @if ($election->closed_at)
@@ -56,25 +56,31 @@
                 @error('candidate_id')<p class="pesan gagal" role="alert">{{ $message }}</p>@enderror
             </div>
             <noscript><p class="pesan gagal">Nyalakan JavaScript di browser ini supaya pilihan bisa diperiksa dan dikirim.</p></noscript>
-            <fieldset class="calon {{ $candidates->count() < 3 ? 'sedikit' : '' }}">
-                <legend class="luput">Pasangan calon ketua dan wakil ketua</legend>
-                @foreach ($candidates as $candidate)
-                    <div>
-                        <label class="kolom">
-                            <input type="radio" name="candidate_id" value="{{ $candidate->id }}" aria-label="Nomor {{ $candidate->sort_order }}, {{ $candidate->namaKetua }}, wakil {{ $candidate->namaWakilKetua }}" data-nomor="{{ $candidate->sort_order }}">
-                            <span class="nomor"><span class="luput">Nomor </span>{{ $candidate->sort_order }}<span class="lubang" aria-hidden="true"></span></span>
-                            <img class="foto" src="{{ asset('storage/' . $candidate->image) }}" alt="" width="640" height="480" @if ($loop->first) fetchpriority="high" @endif>
-                            <span class="pasang"><strong>{{ $candidate->namaKetua }}</strong><span>Wakil: {{ $candidate->namaWakilKetua }}</span></span>
-                        </label>
-                        <details>
-                            <summary class="baca">Baca visi dan misi nomor {{ $candidate->sort_order }}</summary>
-                            <div class="surat tk" style="padding: 18px">@include('includes.visi')</div>
-                        </details>
-                    </div>
-                @endforeach
-            </fieldset>
+            <div class="lembar">
+                <p class="kop"><strong>Surat Suara</strong>@if (config('election.name')) <span>{{ config('election.name') }}</span>@endif</p>
+                <fieldset class="calon {{ $candidates->count() < 3 ? 'sedikit' : '' }}">
+                    <legend class="luput">Pasangan calon ketua dan wakil ketua</legend>
+                    @foreach ($candidates as $candidate)
+                        <div>
+                            <label class="kolom">
+                                <input type="radio" name="candidate_id" value="{{ $candidate->id }}" aria-label="Nomor {{ $candidate->sort_order }}, {{ $candidate->namaKetua }}, wakil {{ $candidate->namaWakilKetua }}" data-nomor="{{ $candidate->sort_order }}" data-ketua="{{ $candidate->namaKetua }}">
+                                <span class="nomor"><span class="luput">Nomor </span>{{ $candidate->sort_order }}</span>
+                                <img class="foto" src="{{ asset('storage/' . $candidate->image) }}" alt="" width="640" height="480" @if ($loop->first) fetchpriority="high" @endif>
+                                <span class="pasang"><strong>{{ $candidate->namaKetua }}</strong><span>Wakil: {{ $candidate->namaWakilKetua }}</span></span>
+                            </label>
+                            <details>
+                                <summary class="baca">Baca visi dan misi nomor {{ $candidate->sort_order }}</summary>
+                                <div class="tk visi">@include('includes.visi')</div>
+                            </details>
+                        </div>
+                    @endforeach
+                </fieldset>
+                {{-- hanya ada satu lubang; skrip memindahkannya ke kotak yang dicoblos --}}
+                <x-lubang id="lubang" hidden />
+                <x-paku />
+            </div>
             <div class="surat kpl bar">
-                <p aria-live="polite" id="ringkas">Belum memilih</p>
+                <p aria-live="polite" id="ringkas">Belum mencoblos</p>
                 <button type="button" class="t t1" id="ke-periksa" disabled>Periksa Pilihan</button>
             </div>
         </div>
@@ -82,15 +88,31 @@
             @include('includes.langkah', ['kini' => 2])
             <div class="dua priksa">
                 <h1 tabindex="-1" aria-describedby="salinan">Ini pilihan Anda</h1>
-                <div id="salinan"></div>
+                <div id="salinan" class="lembar"></div>
                 <div class="tk">
-                    <p>Kalau sudah benar, kirim suara Anda. Suara yang terkirim tidak bisa diganti.</p>
+                    <p>Suara belum terkirim. Kalau sudah benar, tekan Kirim Suara.</p>
+                    <p class="pesan gagal" id="gagal" tabindex="-1" hidden></p>
                     <div class="jejer">
-                        <button type="submit" class="t t1">Kirim Suara</button>
+                        <button type="button" class="t t1" id="kirim" data-buka="yakin">Kirim Suara</button>
                         <button type="button" class="t" id="ganti">Ganti Pilihan</button>
                     </div>
+                    <p role="status" id="kabar"></p>
                 </div>
             </div>
+            <dialog id="yakin" aria-labelledby="yakin-judul" aria-describedby="yakin-isi">
+                <div class="tk">
+                    <h2 id="yakin-judul">Kirim suara ini?</h2>
+                    <p id="yakin-isi"></p>
+                    <div class="jejer">
+                        <button type="button" class="t" data-tutup>Kembali</button>
+                        <button type="submit" class="t t1">Ya, Kirim</button>
+                    </div>
+                </div>
+            </dialog>
+        </div>
+        <div id="diterima" class="tk renggang" hidden>
+            <p class="besar">Suara Anda sudah masuk</p>
+            <x-kotak-suara />
         </div>
     </form>
 @endif

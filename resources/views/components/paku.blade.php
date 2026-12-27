@@ -1,0 +1,2 @@
+{{-- ujung paku ada di kiri bawah gambar, tepat di titik coblos --}}
+<svg id="paku" class="paku" viewBox="0 0 90 120" aria-hidden="true"><g transform="rotate(32 0 120)"><path d="M0 120L-5 100V18H5V100Z" fill="#8D939B"/><path d="M-5 100V18H-1V108Z" fill="#C3C8CE"/><path d="M-14 18v-7q0-5 14-5t14 5v7q0 4-14 4t-14-4z" fill="#6B717A"/><path d="M-14 11q0-5 14-5t14 5-14 5-14-5z" fill="#A9AFB7"/></g></svg>

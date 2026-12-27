@@ -202,4 +202,22 @@ class VotingTest extends TestCase
         $this->assertSame(2, substr_count($html, 'class="meter"'));
         $this->assertStringNotContainsString('class="turus"', $html);
     }
+
+    public function test_the_server_answers_whether_a_vote_was_recorded(): void
+    {
+        $candidate = $this->candidate();
+        $user = $this->voter();
+        $data = ['candidate_id' => $candidate->id];
+        $this->actingAs($user)->postJson('/app/vote', $data)->assertStatus(423)->assertJson(['voted' => false]);
+        $this->open();
+
+        $this->getJson('/app/vote')->assertOk()->assertExactJson(['voted' => false]);
+        $this->postJson('/app/vote', ['candidate_id' => 999])->assertStatus(422);
+        $this->postJson('/app/vote', $data)->assertCreated()->assertJson(['voted' => true]);
+        $this->postJson('/app/vote', $data)->assertStatus(409)->assertJson(['voted' => true]);
+        $this->actingAs($user->fresh())->getJson('/app/vote')->assertExactJson(['voted' => true]);
+        $this->actingAs($this->admin())->postJson('/app/vote', $data)->assertForbidden()->assertJson(['voted' => false]);
+
+        $this->assertSame(1, Vote::count());
+    }
 }

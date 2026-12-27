@@ -13,10 +13,15 @@ use Illuminate\Support\Facades\DB;
 
 class VoteController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $election = Election::current();
         $voter = Auth::user()->voter;
+
+        // dipakai halaman untuk memastikan nasib kiriman yang jawabannya tidak sampai
+        if ($request->expectsJson()) {
+            return response()->json(['voted' => (bool) $voter?->voted_at]);
+        }
 
         return view('pages.app.vote', [
             'election' => $election,
@@ -31,21 +36,32 @@ class VoteController extends Controller
     {
         $request->validate(['candidate_id' => 'required|exists:candidates,id']);
 
-        $error = DB::transaction(function () use ($request) {
+        [$status, $error] = DB::transaction(function () use ($request) {
             // kunci baris pemilihan, supaya suara tidak masuk bersamaan dengan penutupan
             if (! Election::sharedLock()->firstOrFail()->isOpen()) {
-                return 'Suara tidak masuk karena pemungutan suara sedang tidak dibuka.';
+                return [423, 'Suara tidak masuk karena pemungutan suara sedang tidak dibuka.'];
             }
 
             // satu perintah update: dua kiriman bersamaan hanya satu yang berhasil
             if (! Voter::where('user_id', Auth::id())->whereNull('voted_at')->update(['voted_at' => now()])) {
-                return 'Suara tidak masuk karena akun ini sudah memilih atau bukan pemilih.';
+                return Auth::user()->voter
+                    ? [409, 'Akun ini sudah memilih. Kiriman kedua tidak dihitung.']
+                    : [403, 'Suara tidak masuk karena akun ini bukan pemilih.'];
             }
 
             Vote::create(['candidate_id' => $request->candidate_id]);
 
-            return null;
+            return [201, null];
         });
+
+        if ($request->expectsJson()) {
+            // halaman selesai menjelaskan kenapa kiriman ini tidak dihitung
+            if ($status === 409) {
+                $request->session()->flash('error', $error);
+            }
+
+            return response()->json(['voted' => $status === 201 || $status === 409, 'message' => $error], $status);
+        }
 
         return redirect()->route('app.vote')->with($error ? ['error' => $error] : []);
     }

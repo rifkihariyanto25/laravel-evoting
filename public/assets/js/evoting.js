@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 // dialog konfirmasi: Escape dan fokus sudah diurus elemen <dialog>
 document.addEventListener('click', (e) => {
     const buka = e.target.closest('[data-buka]');
-    if (buka) $(buka.dataset.buka).showModal();
+    if (buka && !buka.ariaDisabled) $(buka.dataset.buka).showModal();
     if (e.target.closest('[data-tutup]')) e.target.closest('dialog').close();
 });
 
@@ -44,34 +44,147 @@ document.querySelector('[data-foto]')?.addEventListener('change', (e) => {
 // surat suara: pilih, periksa, kirim. Langkah disimpan di hash supaya tombol kembali HP kembali ke pilihan.
 const surat = $('surat-suara');
 if (surat) {
+    const lubang = $('lubang');
+    const paku = $('paku');
+    const gerak = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
     const terpilih = () => surat.querySelector('[name=candidate_id]:checked');
+    const jepit = (nilai, min, maks) => Math.max(min, Math.min(nilai, maks));
+    let titik = null;
+    let bersihkan;
+    let mengirim = false;
+
+    // titik sentuh dicatat sebelum change; dari keyboard tidak ada titiknya (detail 0)
+    surat.addEventListener('click', (e) => {
+        if (e.target.name === 'candidate_id') titik = e.detail ? { x: e.offsetX, y: e.offsetY } : null;
+    });
+
+    // change hanya terjadi kalau calonnya berbeda, jadi menyentuh calon yang sama tidak menambah lubang
+    const coblos = (radio) => {
+        const kolom = radio.closest('.kolom');
+        const lebar = kolom.clientWidth;
+        const pita = kolom.querySelector('.nomor').offsetHeight;
+        const samping = lebar / 2 + 56;
+        let { x, y } = titik ?? { x: samping, y: pita / 2 };
+        // jangan menutupi nomor dan nama
+        y = jepit(y, 28, kolom.querySelector('.pasang').offsetTop - 24);
+        x = y < pita + 10 && Math.abs(x - lebar / 2) < 56 ? samping : jepit(x, 28, lebar - 28);
+        kolom.append(lubang, paku);
+        for (const benda of [lubang, paku]) {
+            benda.style.left = `${(x / lebar) * 100}%`;
+            benda.style.top = `${(y / kolom.clientHeight) * 100}%`;
+            benda.removeAttribute('hidden');
+            benda.classList.add('baru');
+        }
+        clearTimeout(bersihkan);
+        bersihkan = setTimeout(() => [lubang, paku].forEach((benda) => benda.classList.remove('baru')), 600);
+        titik = null;
+    };
+
     const tampil = () => {
+        if (mengirim) return;
         const radio = terpilih();
         const periksa = location.hash === '#periksa' && !!radio;
-        $('ringkas').textContent = radio ? `Pilihan: nomor ${radio.dataset.nomor}` : 'Belum memilih';
+        $('ringkas').textContent = radio ? `Nomor ${radio.dataset.nomor} dicoblos` : 'Belum mencoblos';
         $('ke-periksa').disabled = !radio;
         if (periksa) {
             const salinan = radio.closest('.kolom').cloneNode(true);
             const kotak = document.createElement('div');
             kotak.className = 'kolom pilih diam';
-            salinan.querySelector('input').remove();
+            salinan.querySelectorAll('input, .paku').forEach((benda) => benda.remove());
+            salinan.querySelector('.lubang').removeAttribute('id');
+            salinan.querySelector('.lubang').classList.remove('baru');
             kotak.append(...salinan.childNodes);
             $('salinan').replaceChildren(kotak);
+            $('yakin-isi').textContent = `Nomor ${radio.dataset.nomor}, ${radio.dataset.ketua}. Sesudah terkirim, pilihan tidak bisa diganti.`;
         }
         if ($('periksa').hidden === periksa) {
             $('periksa').hidden = !periksa;
             $('pilih').hidden = periksa;
+            $('gagal').hidden = true;
             scrollTo(0, 0);
             (periksa ? $('periksa') : $('pilih')).querySelector('h1').focus();
         }
     };
-    surat.addEventListener('change', tampil);
-    // Enter di pilihan tidak boleh langsung mengirim suara
-    surat.addEventListener('submit', (e) => $('periksa').hidden && e.preventDefault());
+
+    const minta = (opsi) => fetch(surat.action, { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(15000), ...opsi });
+
+    // hanya jawaban server yang menentukan apakah suara masuk
+    const kirim = async () => {
+        try {
+            const jawab = await minta({ method: 'POST', body: new FormData(surat) });
+            const isi = await jawab.json();
+            if (isi.voted) return { masuk: true, baru: jawab.status === 201 };
+            if ([401, 419].includes(jawab.status)) return { pesan: 'Sesi Anda sudah berakhir dan suara belum masuk. Muat ulang halaman ini, masuk lagi, lalu pilih kembali.' };
+            if (jawab.status < 500) return { pesan: isi.message };
+            throw new Error(jawab.status);
+        } catch {
+            // jawabannya tidak sampai, padahal suaranya mungkin sudah: tanyakan ke server
+            try {
+                if ((await (await minta()).json()).voted) return { masuk: true };
+            } catch {
+                // tetap tidak tersambung
+            }
+            return { pesan: 'Belum ada kepastian dari server bahwa suara Anda masuk. Periksa internet, lalu tekan Kirim Suara lagi. Aman, karena kiriman kedua tidak akan dihitung.' };
+        }
+    };
+
+    const lipat = () => {
+        const kertas = $('salinan');
+        const skala = Math.min(230 / kertas.offsetWidth, 250 / kertas.offsetHeight);
+        const terbang = document.querySelector('.terbang');
+        terbang.style.width = `${kertas.offsetWidth * skala}px`;
+        terbang.style.height = `${kertas.offsetHeight * skala}px`;
+        document.querySelectorAll('.cetak').forEach((cetak) => {
+            cetak.style.width = `${kertas.offsetWidth}px`;
+            cetak.style.transform = `scale(${skala})`;
+            const salinan = kertas.cloneNode(true);
+            salinan.removeAttribute('id');
+            cetak.replaceChildren(salinan);
+        });
+        $('periksa').hidden = true;
+        $('diterima').hidden = false;
+        scrollTo(0, 0);
+    };
+
+    surat.addEventListener('change', (e) => {
+        coblos(e.target);
+        tampil();
+    });
+    surat.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        // Enter di pilihan juga memicu submit; suara hanya dikirim dari dialog konfirmasi
+        if (mengirim || !$('yakin').open) return;
+        mengirim = true;
+        $('yakin').close();
+        $('gagal').hidden = true;
+        $('kirim').setAttribute('aria-disabled', 'true');
+        $('ganti').disabled = true;
+        $('kabar').textContent = 'Mengirim suara, tunggu sebentar.';
+
+        const { masuk, baru, pesan } = await kirim();
+        if (masuk) {
+            // halaman selesai dari server dimuat lewat pewaktu sendiri, jadi tetap muncul walau animasinya gagal
+            setTimeout(() => {
+                history.replaceState(null, '', location.pathname);
+                location.reload();
+            }, baru && gerak() ? 1350 : 0);
+            if (baru && gerak()) lipat();
+            return;
+        }
+        mengirim = false;
+        $('kirim').removeAttribute('aria-disabled');
+        $('ganti').disabled = false;
+        $('kabar').textContent = '';
+        tampil();
+        $('gagal').textContent = pesan;
+        $('gagal').hidden = false;
+        $('gagal').focus();
+    });
     $('ke-periksa').addEventListener('click', () => (location.hash = 'periksa'));
     $('ganti').addEventListener('click', () => history.back());
     addEventListener('hashchange', tampil);
     if (location.hash) history.replaceState(null, '', location.pathname);
+    if (terpilih()) coblos(terpilih());
     tampil();
 }
 
