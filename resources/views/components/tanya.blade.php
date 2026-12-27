@@ -1,7 +1,7 @@
 @props(['id', 'action', 'tombol', 'judul', 'ya', 'method' => 'POST', 'kelas' => 't1', 'segar' => false])
 <div class="tny">
     <button type="button" class="t {{ $kelas }}" data-buka="{{ $id }}" {{ $attributes }}>{{ $tombol }}</button>
-    <dialog id="{{ $id }}" aria-labelledby="{{ $id }}-judul">
+    <dialog id="{{ $id }}" aria-labelledby="{{ $id }}-judul" aria-describedby="{{ $id }}-isi">
         <form action="{{ $action }}" method="POST" class="tk">
             @csrf
             @method($method)

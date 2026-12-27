@@ -21,7 +21,7 @@
 @else
     <ul class="brs surat">
         @foreach ($candidates as $candidate)
-            <li style="align-items: flex-start">
+            <li class="atasnya">
                 <span class="nmr">{{ $candidate->sort_order }}</span>
                 <img class="foto kcl" src="{{ asset('storage/' . $candidate->image) }}" alt="Foto {{ $candidate->namaKetua }} dan {{ $candidate->namaWakilKetua }}" width="120" height="90" loading="lazy">
                 <div class="lbr">

@@ -18,7 +18,7 @@
         <h2>Tampil di surat suara</h2>
         <div class="kolom diam">
             <span class="nomor" data-tempel="nomor">{{ old('sort_order', $candidate?->sort_order) }}</span>
-            <img class="foto" style="aspect-ratio: 4 / 3" id="foto-contoh" src="{{ $candidate ? asset('storage/' . $candidate->image) : '' }}" alt="Foto yang dipilih" width="640" height="480" @unless ($candidate) hidden @endunless>
+            <img class="foto empat" id="foto-contoh" src="{{ $candidate ? asset('storage/' . $candidate->image) : '' }}" alt="Foto yang dipilih" width="640" height="480" @unless ($candidate) hidden @endunless>
             @unless ($candidate)<span class="slot" id="foto-kosong">Foto belum dipilih</span>@endunless
             <span class="pasang"><strong data-tempel="ketua">{{ old('namaKetua', $candidate?->namaKetua) }}</strong><span>Wakil: <span data-tempel="wakil">{{ old('namaWakilKetua', $candidate?->namaWakilKetua) }}</span></span></span>
         </div>

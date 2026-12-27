@@ -30,20 +30,14 @@
     </div>
 
     @if ($election->isOpen())
-        <div class="dua ptsp">
-            <section class="surat bantal tk" id="partisipasi" data-segarkan>
-                <h2>Partisipasi</h2>
-                @php($percent = $total ? floor($voted / $total * 100) : 0)
-                <p><strong class="angka">{{ $voted }}</strong> dari {{ $total }} pemilih sudah memilih</p>
-                <div class="meter" aria-hidden="true"><i style="width: {{ $percent }}%"></i></div>
-                <p class="kecil">{{ $percent }} persen. Diperbarui otomatis.</p>
-            </section>
-            <section class="surat bantal tk">
-                <h2>Perolehan suara masih dikunci</h2>
-                <p>Angkanya dibuka untuk semua orang bersamaan setelah pemungutan suara ditutup, supaya tidak memengaruhi yang belum memilih.</p>
-                <p class="st"><x-ikon n="kunci" />Panitia juga belum bisa melihat</p>
-            </section>
-        </div>
+        <section class="surat bantal tk" id="partisipasi" data-segarkan>
+            <h2>Partisipasi</h2>
+            @php($percent = $total ? floor($voted / $total * 100) : 0)
+            <p><strong class="angka">{{ $voted }}</strong> dari {{ $total }} pemilih sudah memilih</p>
+            <div class="meter" aria-hidden="true"><i style="width: {{ $percent }}%"></i></div>
+            <p class="kecil">{{ $percent }} persen. Diperbarui otomatis.</p>
+        </section>
+        <p class="st"><x-ikon n="kunci" />Hasil terkunci sampai ditutup</p>
 
         @can('voter-view')
             <section class="tk" id="belum-memilih" data-segarkan>

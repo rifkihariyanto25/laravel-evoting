@@ -92,7 +92,7 @@ class VotingTest extends TestCase
         $this->open();
         $this->actingAs($voter)->post('/app/vote', ['candidate_id' => $candidate->id]);
 
-        $this->actingAs($this->admin())->get('/app/dashboard')->assertOk()->assertSee('masih dikunci')->assertDontSee('Hasil pemilihan');
+        $this->actingAs($this->admin())->get('/app/dashboard')->assertOk()->assertSee('Hasil terkunci sampai ditutup')->assertDontSee('Hasil pemilihan');
         $this->actingAs($this->admin())->post('/app/election/close');
         $this->actingAs($this->admin())->get('/app/dashboard')->assertOk()->assertSee('Hasil pemilihan')->assertSee('Suara terbanyak');
         $this->actingAs($voter)->get('/app/vote')->assertOk()->assertSee('Hasil pemilihan');
@@ -178,5 +178,28 @@ class VotingTest extends TestCase
         $this->post('/login', ['email' => 'admin@app.com', 'password' => 'password'])->assertRedirect('/app/dashboard');
         $this->post('/logout');
         $this->assertGuest();
+    }
+
+    public function test_the_election_and_organization_names_come_from_config(): void
+    {
+        config(['election.organization' => 'Organisasi Uji', 'election.name' => 'Pemilihan Uji']);
+        $this->get('/login')->assertOk()->assertSee('Organisasi Uji')->assertSee('| Pemilihan Uji</title>', false);
+
+        config(['election.organization' => null, 'election.name' => null]);
+        $this->get('/login')->assertOk()->assertSee('| E-Voting</title>', false);
+    }
+
+    public function test_every_candidate_is_drawn_the_same_way_in_large_results(): void
+    {
+        $winner = $this->candidate(1);
+        $other = $this->candidate(2);
+        Election::current()->update(['opened_at' => now(), 'closed_at' => now()]);
+        for ($i = 0; $i < 63; $i++) {
+            Vote::create(['candidate_id' => $i < 53 ? $winner->id : $other->id]);
+        }
+
+        $html = $this->actingAs($this->voter())->get('/app/vote')->assertOk()->getContent();
+        $this->assertSame(2, substr_count($html, 'class="meter"'));
+        $this->assertStringNotContainsString('class="turus"', $html);
     }
 }

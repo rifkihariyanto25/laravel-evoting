@@ -1,6 +1,5 @@
 @props(['n'])
-{{-- di atas 100 suara garisnya terlalu banyak untuk dihitung mata, jadi cukup angkanya --}}
-@if ($n > 0 && $n <= 100)
+@if ($n > 0)
 <div class="turus" aria-hidden="true">
     @for ($left = $n; $left > 0; $left -= 5)
         @php

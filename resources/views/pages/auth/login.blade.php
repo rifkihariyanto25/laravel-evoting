@@ -4,10 +4,7 @@
 
 @section('content')
 <x-nama />
-<div class="tk8">
-    <h1>Masuk untuk memilih</h1>
-    <p>Satu akun, satu suara.</p>
-</div>
+<h1>Masuk untuk memilih</h1>
 <form action="{{ route('login.store') }}" method="POST">
     @csrf
     <x-isian name="email" label="Email" type="email" autocomplete="username" required />

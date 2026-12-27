@@ -14,6 +14,9 @@ document.addEventListener('submit', (e) => {
 });
 addEventListener('pageshow', (e) => e.persisted && location.reload());
 
+// sesudah gagal simpan, langsung ke isian yang salah: pembaca layar ikut membacakan pesannya
+document.querySelector('[aria-invalid]')?.focus();
+
 const lihat = document.querySelector('[data-lihat-sandi]');
 lihat?.addEventListener('click', () => {
     const tampil = $('password').type === 'password';
@@ -45,7 +48,7 @@ if (surat) {
     const tampil = () => {
         const radio = terpilih();
         const periksa = location.hash === '#periksa' && !!radio;
-        $('ringkas').textContent = radio ? `Pilihan Anda: ${radio.dataset.sebut}.` : 'Anda belum memilih.';
+        $('ringkas').textContent = radio ? `Pilihan: nomor ${radio.dataset.nomor}` : 'Belum memilih';
         $('ke-periksa').disabled = !radio;
         if (periksa) {
             const salinan = radio.closest('.kolom').cloneNode(true);

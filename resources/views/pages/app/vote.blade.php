@@ -12,7 +12,7 @@
     </div>
 @elseif ($voter->voted_at)
     @include('includes.langkah', ['kini' => 3])
-    <div class="surat bantal selesai">
+    <div class="surat bantal dua selesai">
         <svg viewBox="0 0 200 170" class="jari" aria-hidden="true"><path d="M70 170V52a30 30 0 0 1 60 0v118z" fill="#D9A57F"/><path d="M70 74V52a30 30 0 0 1 60 0v22c-9 7-15-3-24 3-10 7-20-5-36-3z" fill="#35266F"/><path d="M83 46a17 17 0 0 1 34 0v14a17 17 0 0 1-34 0z" fill="#6A5BB0"/><path d="M82 118q18 7 36 0M84 128q16 6 32 0" fill="none" stroke="#A8744F" stroke-width="3" stroke-linecap="round"/></svg>
         <div class="tk" style="justify-items: start; align-self: center">
             <h1>Suara Anda sudah masuk</h1>
@@ -25,7 +25,7 @@
         </div>
     </div>
 @elseif (! $election->opened_at)
-    <div class="surat bantal" style="max-width: 720px">
+    <div class="surat bantal sempit">
         <p class="st"><x-ikon n="jam" />Belum dibuka</p>
         <h1>Pemungutan suara belum dibuka</h1>
         <p>{{ $candidates->isEmpty() ? 'Pasangan calon belum diumumkan. Buka lagi halaman ini setelah ada kabar dari panitia.' : 'Tunggu kabar dari panitia. Sambil menunggu, baca dulu visi dan misi tiap pasangan calon.' }}</p>
@@ -48,7 +48,7 @@
 @else
     <form action="{{ route('app.vote.store') }}" method="POST" id="surat-suara" autocomplete="off" style="display: contents">
         @csrf
-        <div id="pilih" class="tk" style="gap: 24px">
+        <div id="pilih" class="tk renggang">
             @include('includes.langkah', ['kini' => 1])
             <div class="tk8">
                 <h1 tabindex="-1">Coblos satu pasangan calon</h1>
@@ -61,9 +61,9 @@
                 @foreach ($candidates as $candidate)
                     <div>
                         <label class="kolom">
-                            <input type="radio" name="candidate_id" value="{{ $candidate->id }}" aria-label="Nomor {{ $candidate->sort_order }}, {{ $candidate->namaKetua }}, wakil {{ $candidate->namaWakilKetua }}" data-sebut="nomor {{ $candidate->sort_order }}, {{ $candidate->namaKetua }}">
-                            <span class="nomor">{{ $candidate->sort_order }}<span class="lubang" aria-hidden="true"></span></span>
-                            <img class="foto" src="{{ asset('storage/' . $candidate->image) }}" alt="" width="640" height="480">
+                            <input type="radio" name="candidate_id" value="{{ $candidate->id }}" aria-label="Nomor {{ $candidate->sort_order }}, {{ $candidate->namaKetua }}, wakil {{ $candidate->namaWakilKetua }}" data-nomor="{{ $candidate->sort_order }}">
+                            <span class="nomor"><span class="luput">Nomor </span>{{ $candidate->sort_order }}<span class="lubang" aria-hidden="true"></span></span>
+                            <img class="foto" src="{{ asset('storage/' . $candidate->image) }}" alt="" width="640" height="480" @if ($loop->first) fetchpriority="high" @endif>
                             <span class="pasang"><strong>{{ $candidate->namaKetua }}</strong><span>Wakil: {{ $candidate->namaWakilKetua }}</span></span>
                         </label>
                         <details>
@@ -74,16 +74,16 @@
                 @endforeach
             </fieldset>
             <div class="surat kpl bar">
-                <p aria-live="polite" id="ringkas">Anda belum memilih.</p>
+                <p aria-live="polite" id="ringkas">Belum memilih</p>
                 <button type="button" class="t t1" id="ke-periksa" disabled>Periksa Pilihan</button>
             </div>
         </div>
-        <div id="periksa" class="tk" style="gap: 24px" hidden>
+        <div id="periksa" class="tk renggang" hidden>
             @include('includes.langkah', ['kini' => 2])
             <div class="dua priksa">
+                <h1 tabindex="-1" aria-describedby="salinan">Ini pilihan Anda</h1>
                 <div id="salinan"></div>
                 <div class="tk">
-                    <h1 tabindex="-1">Ini pilihan Anda</h1>
                     <p>Kalau sudah benar, kirim suara Anda. Suara yang terkirim tidak bisa diganti.</p>
                     <div class="jejer">
                         <button type="submit" class="t t1">Kirim Suara</button>

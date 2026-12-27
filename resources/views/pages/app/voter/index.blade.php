@@ -35,7 +35,7 @@
                 @else
                     <span class="st blm"><x-ikon n="jam" />Belum memilih</span>
                 @endif
-                <div class="ak aks2">
+                <div class="ak">
                     @can('voter-update')<a href="{{ route('app.voter.edit', $voter->id) }}" class="t pendek" aria-label="Ubah {{ $voter->name }}">Ubah</a>@endcan
                     @unless ($voter->voted_at)
                         @can('voter-delete')

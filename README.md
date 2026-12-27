@@ -35,7 +35,7 @@ php artisan storage:link
 php artisan serve
 ```
 
-Set the database connection in `.env` before running the migrations.
+Set the database connection in `.env` before running the migrations. Set `ELECTION_ORGANIZATION` and `ELECTION_NAME` there too: voters see them on every page. If the configuration is cached, run `php artisan config:clear` after changing them.
 
 ## Upgrading
 
