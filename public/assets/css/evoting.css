@@ -98,7 +98,8 @@ html:has(.pnt){scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 .calon>*{gap:4px;align-content:start}
 .kolom{position:relative;display:block;border:2px solid var(--batas);border-radius:6px;background:var(--kertas);padding:14px}
 .kolom:hover{border-color:var(--tinta2)}
-.kolom input{position:absolute;z-index:1;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+/* appearance dan border-radius: area klik radio bawaan berbentuk elips, sudut kotaknya tidak ikut */
+.kolom input{appearance:none;border-radius:0;position:absolute;z-index:1;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .kolom:has(:focus-visible){outline:3px solid var(--fokus);outline-offset:3px}
 .kolom.diam,.kolom.diam:hover{cursor:default;border-color:var(--batas)}
 .kolom:has(input:checked),.kolom.pilih,.kolom.pilih.diam:hover{border-color:var(--tinta);box-shadow:inset 0 0 0 2px var(--tinta)}
@@ -151,9 +152,38 @@ html:has(.pnt){scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 .pasang{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;margin-top:12px}
 .pasang strong{font-size:1.25rem;line-height:1.3}
 .bar{position:sticky;bottom:12px;z-index:2;flex-wrap:nowrap;padding:12px 16px;border:2px solid var(--tinta)}
-.bar p{flex:1}
+.bar p{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar .t{width:auto;flex:none}
 html:has(.bar){scroll-padding-bottom:112px}
+.cbl,.sdhc,.btl,.snt{display:none}
+
+/* layar sentuh: melihat dan mencoblos dipisah, supaya foto yang tersentuh saat menggeser tidak ikut dicoblos */
+@media (pointer:coarse),(max-width:40em){
+.htg{display:none}
+.snt{display:block}
+.lembar .kolom{display:grid;grid-template-columns:minmax(3.5rem,auto) minmax(0,1fr);gap:12px;padding:12px}
+.kolom:hover{border-color:var(--teks)}
+.lembar .nomor{min-height:0;margin:0;padding:0 8px;border:2px solid var(--teks)}
+.lembar .foto{aspect-ratio:2/1}
+.lembar .pasang,.aksi{grid-column:1/-1;margin:0}
+.aksi{position:relative;display:grid;gap:12px}
+.aksi input{height:3.75rem}
+.cbl,.btl{display:flex;min-height:3.75rem;font-size:1.25rem}
+.sdhc{align-items:center;justify-content:center;gap:10px;min-height:3.75rem;font-size:1.25rem;font-weight:700;color:var(--sudah)}
+.aksi:has(:checked) .cbl,.aksi:not(:has(:checked)) .btl{display:none}
+.aksi:has(:checked) .sdhc{display:flex}
+.aksi input:checked{pointer-events:none}
+.aksi input:active+.cbl{background:var(--tinta2)}
+.bar{flex-wrap:wrap;gap:8px}
+.bar p{flex:1 1 100%}
+.bar .t{flex:1 1 100%;font-size:1.25rem}
+.bar:has(:disabled){display:none}
+html:has(.bar){scroll-padding-bottom:140px}
+}
+/* tablet dan HP miring: dua kotak sebaris */
+@media (pointer:coarse) and (min-width:40em){
+.lembar .calon{grid-template-columns:repeat(auto-fit,minmax(18rem,1fr))}
+}
 .jari{width:180px}
 
 /* daftar dan hasil */
@@ -209,8 +239,9 @@ dialog::backdrop{background:#1D1A2BCC}
 
 /* HP miring: tingginya sempit, jadi bilah dan menu dipipihkan */
 @media (max-height:480px) and (max-width:56.24em){
-.bar{bottom:4px;padding:4px 12px}
-.bar .t{min-height:44px;padding:6px 18px}
+.bar{bottom:4px;padding:4px 12px;flex-wrap:nowrap}
+.bar p{flex:1}
+.bar .t{flex:none;min-height:44px;padding:6px 18px}
 .panggung{zoom:.47}
 html:has(.bar){scroll-padding-bottom:76px}
 .pnt{padding-bottom:48px}

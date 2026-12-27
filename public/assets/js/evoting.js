@@ -52,26 +52,35 @@ if (surat) {
     let titik = null;
     let bersihkan;
     let mengirim = false;
+    let dibuka = 0;
 
     // titik sentuh dicatat sebelum change; dari keyboard tidak ada titiknya (detail 0)
     surat.addEventListener('click', (e) => {
         if (e.target.name === 'candidate_id') titik = e.detail ? { x: e.offsetX, y: e.offsetY } : null;
     });
 
+    // sama dengan syarat tombol Coblos di CSS
+    const layarSentuh = matchMedia('(pointer: coarse), (max-width: 40em)');
+
+    // laptop: persis di titik klik, asal lubangnya utuh di dalam kotak. Layar sentuh: di foto calon yang tombolnya ditekan.
+    const taruh = (kolom, benda, di) => {
+        const foto = kolom.querySelector('.foto');
+        const lebar = kolom.clientWidth;
+        let { x, y } = di ?? { x: lebar / 2 + 56, y: kolom.querySelector('.nomor').offsetHeight / 2 };
+        if (layarSentuh.matches) {
+            x = foto.offsetLeft + foto.offsetWidth / 2;
+            y = foto.offsetTop + foto.offsetHeight * 0.72;
+        }
+        benda.style.left = `${(jepit(x, 28, lebar - 28) / lebar) * 100}%`;
+        benda.style.top = `${(jepit(y, 28, kolom.clientHeight - 28) / kolom.clientHeight) * 100}%`;
+    };
+
     // change hanya terjadi kalau calonnya berbeda, jadi menyentuh calon yang sama tidak menambah lubang
     const coblos = (radio) => {
         const kolom = radio.closest('.kolom');
-        const lebar = kolom.clientWidth;
-        const pita = kolom.querySelector('.nomor').offsetHeight;
-        const samping = lebar / 2 + 56;
-        let { x, y } = titik ?? { x: samping, y: pita / 2 };
-        // jangan menutupi nomor dan nama
-        y = jepit(y, 28, kolom.querySelector('.pasang').offsetTop - 24);
-        x = y < pita + 10 && Math.abs(x - lebar / 2) < 56 ? samping : jepit(x, 28, lebar - 28);
         kolom.append(lubang, paku);
         for (const benda of [lubang, paku]) {
-            benda.style.left = `${(x / lebar) * 100}%`;
-            benda.style.top = `${(y / kolom.clientHeight) * 100}%`;
+            taruh(kolom, benda, titik);
             benda.removeAttribute('hidden');
             benda.classList.add('baru');
         }
@@ -84,13 +93,14 @@ if (surat) {
         if (mengirim) return;
         const radio = terpilih();
         const periksa = location.hash === '#periksa' && !!radio;
-        $('ringkas').textContent = radio ? `Nomor ${radio.dataset.nomor} dicoblos` : 'Belum mencoblos';
+        $('ringkas').textContent = radio ? `Nomor ${radio.dataset.nomor}: ${radio.dataset.ketua}` : 'Belum mencoblos';
+        $('siar').textContent = radio ? `Nomor ${radio.dataset.nomor} dicoblos` : 'Belum mencoblos';
         $('ke-periksa').disabled = !radio;
         if (periksa) {
             const salinan = radio.closest('.kolom').cloneNode(true);
             const kotak = document.createElement('div');
             kotak.className = 'kolom pilih diam';
-            salinan.querySelectorAll('input, .paku').forEach((benda) => benda.remove());
+            salinan.querySelectorAll('.aksi, .paku').forEach((benda) => benda.remove());
             salinan.querySelector('.lubang').removeAttribute('id');
             salinan.querySelector('.lubang').classList.remove('baru');
             kotak.append(...salinan.childNodes);
@@ -101,6 +111,8 @@ if (surat) {
             $('periksa').hidden = !periksa;
             $('pilih').hidden = periksa;
             $('gagal').hidden = true;
+            // tanpa tombol, kotak salinan lebih pendek, jadi titiknya dihitung ulang
+            if (periksa && layarSentuh.matches) taruh($('salinan').firstElementChild, $('salinan').querySelector('.lubang'));
             scrollTo(0, 0);
             (periksa ? $('periksa') : $('pilih')).querySelector('h1').focus();
         }
@@ -153,7 +165,8 @@ if (surat) {
     surat.addEventListener('submit', async (e) => {
         e.preventDefault();
         // Enter di pilihan juga memicu submit; suara hanya dikirim dari dialog konfirmasi
-        if (mengirim || !$('yakin').open) return;
+        // ketukan ganda di Kirim Suara tidak boleh ikut menekan Ya, Kirim yang muncul di tempat yang sama
+        if (mengirim || !$('yakin').open || Date.now() - dibuka < 700) return;
         mengirim = true;
         $('yakin').close();
         $('gagal').hidden = true;
@@ -180,6 +193,15 @@ if (surat) {
         $('gagal').hidden = false;
         $('gagal').focus();
     });
+    surat.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-batal]')) return;
+        const radio = terpilih();
+        radio.checked = false;
+        [lubang, paku].forEach((benda) => benda.setAttribute('hidden', ''));
+        tampil();
+        radio.focus({ preventScroll: true });
+    });
+    $('kirim').addEventListener('click', () => (dibuka = Date.now()));
     $('ke-periksa').addEventListener('click', () => (location.hash = 'periksa'));
     $('ganti').addEventListener('click', () => history.back());
     addEventListener('hashchange', tampil);

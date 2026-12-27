@@ -52,7 +52,8 @@
             @include('includes.langkah', ['kini' => 1])
             <div class="tk8">
                 <h1 tabindex="-1">Coblos satu pasangan calon</h1>
-                <p>Ketuk kotaknya. Anda masih bisa mengganti sebelum suara dikirim.</p>
+                <p class="htg">Klik di mana saja di dalam kotak. Anda masih bisa mengganti sebelum suara dikirim.</p>
+                <p class="snt">Lihat dulu semua calon. Setelah yakin, tekan tombol Coblos. Anda masih bisa membatalkannya.</p>
                 @error('candidate_id')<p class="pesan gagal" role="alert">{{ $message }}</p>@enderror
             </div>
             <noscript><p class="pesan gagal">Nyalakan JavaScript di browser ini supaya pilihan bisa diperiksa dan dikirim.</p></noscript>
@@ -62,12 +63,18 @@
                     <legend class="luput">Pasangan calon ketua dan wakil ketua</legend>
                     @foreach ($candidates as $candidate)
                         <div>
-                            <label class="kolom">
-                                <input type="radio" name="candidate_id" value="{{ $candidate->id }}" aria-label="Nomor {{ $candidate->sort_order }}, {{ $candidate->namaKetua }}, wakil {{ $candidate->namaWakilKetua }}" data-nomor="{{ $candidate->sort_order }}" data-ketua="{{ $candidate->namaKetua }}">
+                            <div class="kolom">
                                 <span class="nomor"><span class="luput">Nomor </span>{{ $candidate->sort_order }}</span>
                                 <img class="foto" src="{{ asset('storage/' . $candidate->image) }}" alt="" width="640" height="480" @if ($loop->first) fetchpriority="high" @endif>
                                 <span class="pasang"><strong>{{ $candidate->namaKetua }}</strong><span>Wakil: {{ $candidate->namaWakilKetua }}</span></span>
-                            </label>
+                                {{-- di laptop radio menutupi seluruh kotak, di layar sentuh hanya menutupi tombolnya --}}
+                                <div class="aksi">
+                                    <input type="radio" name="candidate_id" value="{{ $candidate->id }}" aria-label="Coblos Nomor {{ $candidate->sort_order }}, {{ $candidate->namaKetua }}, wakil {{ $candidate->namaWakilKetua }}" data-nomor="{{ $candidate->sort_order }}" data-ketua="{{ $candidate->namaKetua }}">
+                                    <span class="t t1 cbl" aria-hidden="true">Coblos Nomor {{ $candidate->sort_order }}</span>
+                                    <span class="sdhc" aria-hidden="true"><x-ikon n="cek" />Sudah dicoblos</span>
+                                    <button type="button" class="t btl" data-batal>Batalkan Coblosan</button>
+                                </div>
+                            </div>
                             <details>
                                 <summary class="baca">Baca visi dan misi nomor {{ $candidate->sort_order }}</summary>
                                 <div class="tk visi">@include('includes.visi')</div>
@@ -79,8 +86,9 @@
                 <x-lubang id="lubang" hidden />
                 <x-paku />
             </div>
+            <p class="luput" role="status" id="siar"></p>
             <div class="surat kpl bar">
-                <p aria-live="polite" id="ringkas">Belum mencoblos</p>
+                <p id="ringkas">Belum mencoblos</p>
                 <button type="button" class="t t1" id="ke-periksa" disabled>Periksa Pilihan</button>
             </div>
         </div>
