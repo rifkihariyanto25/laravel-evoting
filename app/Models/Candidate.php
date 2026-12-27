@@ -19,6 +19,11 @@ class Candidate extends Model
         'sort_order',
     ];
 
+    // urutan di surat suara
+    public function scopeBallot($query)
+    {
+        return $query->orderBy('sort_order');
+    }
 
     // relasi vote
     public function votes()

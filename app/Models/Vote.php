@@ -2,22 +2,26 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
+// Sengaja tidak menyimpan pemilih maupun waktu, supaya pilihan tetap rahasia.
 class Vote extends Model
 {
-    use HasFactory;
+    public $timestamps = false;
+
+    public $incrementing = false;
+
+    protected $keyType = 'string';
 
     protected $fillable = [
-        'voter_id',
-        'candidate_id'
+        'candidate_id',
     ];
 
-    // relasi ke tabel voter
-    public function voter()
+    protected static function booted(): void
     {
-        return $this->belongsTo(Voter::class);
+        // uuid v4: uuid bawaan HasUuids berurutan waktu
+        static::creating(fn (Vote $vote) => $vote->id = (string) Str::uuid());
     }
 
     // relasi ke tabel candidate

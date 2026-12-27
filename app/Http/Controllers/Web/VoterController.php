@@ -10,7 +10,9 @@ use App\Models\Voter;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Middleware\PermissionMiddleware;
+use Spatie\Permission\Models\Role;
 
 class VoterController extends Controller implements HasMiddleware
 {
@@ -18,20 +20,32 @@ class VoterController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware(PermissionMiddleware::using('voter-view'), only: ['index', 'show']),
+            new Middleware(PermissionMiddleware::using('voter-view'), only: ['index']),
             new Middleware(PermissionMiddleware::using('voter-create'), only: ['create', 'store']),
             new Middleware(PermissionMiddleware::using('voter-update'), only: ['edit', 'update']),
             new Middleware(PermissionMiddleware::using('voter-delete'), only: ['destroy']),
         ];
     }
+
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $voter = Voter::all();
+        $search = $request->string('cari')->trim()->value();
+        $status = $request->string('status')->value();
 
-        return view('pages.app.voter.index', compact('voter'));
+        $voters = Voter::with('user')
+            ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
+                ->whereLike('name', "%{$search}%")
+                ->orWhereHas('user', fn ($query) => $query->whereLike('email', "%{$search}%"))))
+            ->when($status === 'belum', fn ($query) => $query->whereNull('voted_at'))
+            ->when($status === 'sudah', fn ($query) => $query->whereNotNull('voted_at'))
+            ->orderBy('name')
+            ->paginate(25)
+            ->withQueryString();
+
+        return view('pages.app.voter.index', compact('voters', 'search', 'status'));
     }
 
     /**
@@ -48,32 +62,25 @@ class VoterController extends Controller implements HasMiddleware
     public function store(VoterStoreRequest $request)
     {
         try {
+            // satu transaksi, supaya akun tidak tertinggal kalau ada langkah yang gagal
+            DB::transaction(function () use ($request) {
+                $user = User::create([
+                    'email' => $request->email,
+                    'password' => $request->password,
+                ]);
 
-            $user = User::create([
-                'email' => $request->email,
-                // 'nim' => $request->nim,
-                'password' => bcrypt($request->password),
-            ]);
+                $user->assignRole(Role::findOrCreate('voter', 'web'));
+                $user->voter()->create([
+                    'name' => $request->name,
+                ]);
+            });
 
-            $user->assignRole('voter');
-            $user->voter()->create([
-                'name' => $request->name
-            ]);
-
-
-            return redirect()->route('app.voter.index')->with('success', 'Voter Berhasil Ditambahkan');
+            return redirect()->route('app.voter.index')->with('success', 'Pemilih ditambahkan.');
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'Failed to create Voter: ' . $e->getMessage()]);
-        }
-    }
+            report($e);
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        $voter = Voter::findOrFail($id);
-        return view('pages.app.voter.show', compact('voter'));
+            return back()->withInput($request->except('password'))->with('error', 'Data belum tersimpan karena ada gangguan. Coba lagi.');
+        }
     }
 
     /**
@@ -92,7 +99,7 @@ class VoterController extends Controller implements HasMiddleware
     {
         try {
             // cari voter mana yg mau diupdate
-            $voter = Voter::FindOrFail($id);
+            $voter = Voter::findOrFail($id);
             // cari relasi user nya
             $voter->user->update([
                 'email' => $request->email,
@@ -104,9 +111,11 @@ class VoterController extends Controller implements HasMiddleware
                 'name' => $request->name
             ]);
 
-            return redirect()->route('app.voter.index')->with('success', 'Voter Berhasil Update');
+            return redirect()->route('app.voter.index')->with('success', 'Perubahan pemilih disimpan.');
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'Failed to Update Voter: ' . $e->getMessage()]);
+            report($e);
+
+            return back()->withInput($request->except('password'))->with('error', 'Data belum tersimpan karena ada gangguan. Coba lagi.');
         }
     }
 
@@ -117,12 +126,20 @@ class VoterController extends Controller implements HasMiddleware
     {
         try {
             // cari voter mana yg mau dihapus
-            $voter = Voter::FindOrFail($id);
+            $voter = Voter::findOrFail($id);
 
-            $voter->delete();
-            return redirect()->route('app.voter.index')->with('success', 'Voter Berhasil Dihapus');
+            if ($voter->voted_at) {
+                return back()->with('error', 'Pemilih yang sudah memilih tidak bisa dihapus.');
+            }
+
+            // akunnya ikut dihapus, kecuali juga dipakai panitia
+            $voter->user->roles->contains(fn ($role) => $role->name !== 'voter') ? $voter->delete() : $voter->user->delete();
+
+            return redirect()->route('app.voter.index')->with('success', 'Pemilih dihapus.');
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'Failed to Delete Voter: ' . $e->getMessage()]);
+            report($e);
+
+            return back()->with('error', 'Data belum terhapus karena ada gangguan. Coba lagi.');
         }
     }
 }

@@ -4,26 +4,45 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Candidate;
+use App\Models\Election;
+use App\Models\Voter;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
     public function index()
     {
+        if (! Auth::user()->isCommittee()) {
+            return redirect()->route('app.vote');
+        }
 
-        $candidates = Candidate::withCount('votes')  // Menghitung jumlah vote untuk setiap kandidat
-            ->orderBy('sort_order', 'asc') // Urutkan berdasarkan sort_order
-            ->get();
+        $election = Election::current();
 
-        return view('pages.app.dashboard', compact('candidates'));
+        return view('pages.app.dashboard', [
+            'election' => $election,
+            'total' => Voter::count(),
+            'voted' => Voter::whereNotNull('voted_at')->count(),
+            'pending' => Voter::with('user')->whereNull('voted_at')->orderBy('name')->limit(5)->get(),
+            // perolehan baru dihitung setelah ditutup, panitia pun tidak melihatnya lebih awal
+            'candidates' => $election->closed_at ? Candidate::ballot()->withCount('votes')->get() : Candidate::ballot()->get(),
+        ]);
     }
 
-    public function vote(Candidate $candidate)
+    public function open()
     {
-        $candidate->votes()->create([
-            'voter_id' => Auth::user()->voter->id
-        ]);
+        if (! Candidate::exists() || ! Voter::exists()) {
+            return back()->with('error', 'Tambahkan pasangan calon dan pemilih dulu.');
+        }
 
-        return redirect()->route('app.dashboard')->with('success', 'Voting Berhasil');
+        Election::whereNull('opened_at')->update(['opened_at' => now()]);
+
+        return redirect()->route('app.dashboard')->with('success', 'Pemungutan suara sudah dibuka.');
+    }
+
+    public function close()
+    {
+        Election::whereNotNull('opened_at')->whereNull('closed_at')->update(['closed_at' => now()]);
+
+        return redirect()->route('app.dashboard')->with('success', 'Pemungutan suara sudah ditutup.');
     }
 }

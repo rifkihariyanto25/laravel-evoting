@@ -67,5 +67,7 @@ class RolePermissionSeeder extends Seeder
             'name' => 'admin',
             'guard_name' => 'web',
         ])->givePermissionTo(Permission::all());
+
+        Role::findOrCreate('voter', 'web');
     }
 }

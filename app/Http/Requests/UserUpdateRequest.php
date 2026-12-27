@@ -19,34 +19,4 @@ class UserUpdateRequest extends FormRequest
             'role' => 'required|exists:roles,name',
         ];
     }
-
-    /**
-     * Get custom attributes for validator errors.
-     *
-     * @return array
-     */
-    public function attributes(): array
-    {
-        return [
-            'email' => 'Email',
-            'password' => 'Password',
-            'role' => 'Role',
-        ];
-    }
-
-    /**
-     * Get custom messages for validator errors.
-     *
-     * @return array
-     */
-    public function messages(): array
-    {
-        return [
-            'required' => 'The :attribute field is required.',
-            'email' => 'The :attribute must be a valid email address.',
-            'unique' => 'The :attribute has already been taken.',
-            'min' => 'The :attribute must be at least 8 characters.',
-            'exists' => 'The selected :attribute is invalid.',
-        ];
-    }
 }

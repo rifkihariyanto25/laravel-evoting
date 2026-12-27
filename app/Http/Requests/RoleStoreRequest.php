@@ -15,37 +15,8 @@ class RoleStoreRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:255|unique:roles',
-            'permission' => 'required|array|min:1',
+            'permission' => 'nullable|array',
             'permission.*' => 'exists:permissions,name',
-        ];
-    }
-
-    /**
-     * Get custom attributes for validator errors.
-     *
-     * @return array
-     */
-    public function attributes(): array
-    {
-        return [
-            'name' => 'Name',
-            'permissions' => 'Permissions',
-        ];
-    }
-
-    /**
-     * Get custom messages for validator errors.
-     *
-     * @return array
-     */
-    public function messages(): array
-    {
-        return [
-            'required' => 'The :attribute field is required.',
-            'string' => 'The :attribute must be a string.',
-            'unique' => 'The :attribute has already been taken.',
-            'permission.min' => 'The :attribute field is required.',
-            'exists' => 'The selected :attribute is invalid.',
         ];
     }
 }

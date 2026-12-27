@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UserStoreRequest;
 use App\Http\Requests\UserUpdateRequest;
 use App\Models\User;
-use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +18,7 @@ class UserController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware(PermissionMiddleware::using('user-view'), only: ['index', 'show']),
+            new Middleware(PermissionMiddleware::using('user-view'), only: ['index']),
             new Middleware(PermissionMiddleware::using('user-create'), only: ['create', 'store']),
             new Middleware(PermissionMiddleware::using('user-update'), only: ['edit', 'update']),
             new Middleware(PermissionMiddleware::using('user-delete'), only: ['destroy']),
@@ -31,9 +30,7 @@ class UserController extends Controller implements HasMiddleware
      */
     public function index()
     {
-        $users = User::all();
-
-        return view('pages.app.user.index', compact('users'));
+        return RoleController::accessPage();
     }
 
     /**
@@ -53,27 +50,18 @@ class UserController extends Controller implements HasMiddleware
     {
         try {
             $user = User::create([
-                'name' => $request->name,
                 'email' => $request->email,
                 'password' => bcrypt($request->password),
             ]);
 
             $user->assignRole($request->role);
 
-            return redirect()->route('app.user.index')->with('success', 'User created successfully.');
+            return redirect()->route('app.user.index')->with('success', 'Pengguna ditambahkan.');
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'Failed to create user, ' . $e->getMessage()]);
+            report($e);
+
+            return back()->withInput($request->except('password'))->with('error', 'Data belum tersimpan karena ada gangguan. Coba lagi.');
         }
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        $user = User::find($id);
-
-        return view('pages.app.user.show', compact('user'));
     }
 
     /**
@@ -81,7 +69,7 @@ class UserController extends Controller implements HasMiddleware
      */
     public function edit(string $id)
     {
-        $user = User::find($id);
+        $user = User::findOrFail($id);
 
         $roles = Role::all();
 
@@ -94,23 +82,24 @@ class UserController extends Controller implements HasMiddleware
     public function update(UserUpdateRequest $request, string $id)
     {
         try {
-            $user = User::find($id);
+            $user = User::findOrFail($id);
 
             if ($user->id === Auth::user()->id) {
-                return back()->with(['error' => 'You cannot update your own account.']);
+                return back()->with('error', 'Akun sendiri tidak bisa diubah dari sini.');
             }
 
             $user->update([
-                'name' => $request->name,
                 'email' => $request->email,
                 'password' => $request->password ? bcrypt($request->password) : $user->password,
             ]);
 
             $user->syncRoles($request->role);
 
-            return redirect()->route('app.user.index')->with('success', 'User updated successfully.');
+            return redirect()->route('app.user.index')->with('success', 'Perubahan pengguna disimpan.');
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'Failed to update user, ' . $e->getMessage()]);
+            report($e);
+
+            return back()->withInput($request->except('password'))->with('error', 'Data belum tersimpan karena ada gangguan. Coba lagi.');
         }
     }
 
@@ -123,14 +112,20 @@ class UserController extends Controller implements HasMiddleware
             $user = User::findOrFail($id);
 
             if ($user->id === Auth::user()->id) {
-                return back()->with(['error' => 'You cannot delete your own account.']);
+                return back()->with('error', 'Akun sendiri tidak bisa dihapus.');
+            }
+
+            if ($user->voter?->voted_at) {
+                return back()->with('error', 'Akun ini sudah memilih, jadi tidak bisa dihapus.');
             }
 
             $user->delete();
 
-            return redirect()->route('app.user.index')->with('success', 'User deleted successfully.');
+            return redirect()->route('app.user.index')->with('success', 'Pengguna dihapus.');
         } catch (\Exception $e) {
-            return back()->withErrors(['error' => 'Failed to delete user, ' . $e->getMessage()]);
+            report($e);
+
+            return back()->with('error', 'Data belum terhapus karena ada gangguan. Coba lagi.');
         }
     }
 }

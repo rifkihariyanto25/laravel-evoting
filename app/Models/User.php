@@ -49,4 +49,10 @@ class User extends Authenticatable
     {
         return $this->hasOne(Voter::class);
     }
+
+    // punya halaman yang bisa dikelola, jadi bukan pemilih biasa
+    public function isCommittee(): bool
+    {
+        return $this->canAny(['candidate-view', 'voter-view', 'vote-update', 'user-view', 'role-view']);
+    }
 }
