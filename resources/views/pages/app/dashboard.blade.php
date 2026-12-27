@@ -1,102 +1,77 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard Voting')
+@section('title', 'Ringkasan')
 
 @section('content')
-<div class="col-md-12">
-    @include('includes.alert')
-</div>
-
-@role('voter')
-@can('vote-create')
-<div class="row justify-content-center">
-    <div class="col-12 mb-3">
-        <div class="text-center">
-            <h3>Pilih Kandidat Yang Menurut Kamu Cocok Menjabat</h3>
+@if ($election->closed_at)
+    <x-hasil :candidates="$candidates" :total="$total" :voted="$voted" />
+@else
+    <div class="kpl">
+        <div class="tk8">
+            @if ($election->isOpen())
+                <p class="st sdh"><x-ikon n="jam" />Sedang berlangsung</p>
+                <h1>Pemungutan suara dibuka</h1>
+            @else
+                <p class="st"><x-ikon n="jam" />Belum dibuka</p>
+                <h1>Siapkan pemilihan</h1>
+            @endif
         </div>
+        @can('vote-update')
+            @if ($election->isOpen())
+                <x-tanya id="tutup" segar :action="route('app.election.close')" tombol="Tutup Pemungutan Suara" judul="Tutup pemungutan suara?" ya="Tutup dan Umumkan">
+                    {{ $voted < $total ? ($total - $voted) . ' pemilih belum memberikan suara dan tidak bisa memilih lagi.' : 'Semua pemilih sudah memberikan suara.' }} Hasil langsung terlihat oleh semua pemilih, dan pemungutan suara tidak bisa dibuka lagi.
+                </x-tanya>
+            @elseif ($total && $candidates->isNotEmpty())
+                <x-tanya id="buka" :action="route('app.election.open')" tombol="Buka Pemungutan Suara" judul="Buka pemungutan suara?" ya="Buka Sekarang">
+                    {{ $total }} pemilih bisa langsung memilih. Data pasangan calon terkunci dan tidak bisa diubah lagi.
+                </x-tanya>
+            @endif
+        @endcan
     </div>
 
-    @foreach ($candidates as $candidate)
-    <div class="col-12 col-md-6 col-lg-3 mb-3">
-        <div class="card">
-            <div class="card-body text-center">
-                <img src="{{ asset('storage/' . $candidate->image) }}" alt="{{ $candidate->name }}" class="card-img-top mb-3">
-                <h5 class="card-title">#{{ $candidate->sort_order }} - {{ $candidate->name }}</h5>
-                <p><strong>Ketua:</strong> {{ $candidate->namaKetua }}</p>
-                <p><strong>Wakil Ketua:</strong> {{ $candidate->namaWakilKetua }}</p>
-                <hr>
-                <h6>Visi:</h6>
-                <p>{{ $candidate->visi }}</p>
-                <h6>Misi:</h6>
-                <p>{{ $candidate->misi }}</p>
+    @if ($election->isOpen())
+        <div class="dua ptsp">
+            <section class="surat bantal tk" id="partisipasi" data-segarkan>
+                <h2>Partisipasi</h2>
+                @php($percent = $total ? floor($voted / $total * 100) : 0)
+                <p><strong class="angka">{{ $voted }}</strong> dari {{ $total }} pemilih sudah memilih</p>
+                <div class="meter" aria-hidden="true"><i style="width: {{ $percent }}%"></i></div>
+                <p class="kecil">{{ $percent }} persen. Diperbarui otomatis.</p>
+            </section>
+            <section class="surat bantal tk">
+                <h2>Perolehan suara masih dikunci</h2>
+                <p>Angkanya dibuka untuk semua orang bersamaan setelah pemungutan suara ditutup, supaya tidak memengaruhi yang belum memilih.</p>
+                <p class="st"><x-ikon n="kunci" />Panitia juga belum bisa melihat</p>
+            </section>
+        </div>
 
-                @if (Auth::user()->voter->vote)
-                <button class="btn btn-primary" disabled>
-                    Already Voted
-                </button>
-                @else
-                <a href="{{ route('app.vote', $candidate->id) }}" class="btn btn-primary">
-                    Vote
-                </a>
+        @can('voter-view')
+            <section class="tk" id="belum-memilih" data-segarkan>
+                @if ($pending->isNotEmpty())
+                    <div class="kpl">
+                        <h2>Belum memilih</h2>
+                        <a href="{{ route('app.voter.index', ['status' => 'belum']) }}" class="baca">Lihat semua yang belum memilih</a>
+                    </div>
+                    <ul class="brs surat">
+                        @foreach ($pending as $voter)
+                            <li><div class="lbr"><strong>{{ $voter->name }}</strong><br><span class="kecil">{{ $voter->user->email }}</span></div></li>
+                        @endforeach
+                    </ul>
                 @endif
-            </div>
-        </div>
-    </div>
-    @endforeach
-</div>
-@endcan
-@endrole
-
-@role('admin')
-<div class="row justify-content-center">
-    <div class="col-6">
-        <h2 class="text-center mb-3"> Hasil Voting Real Time</h2>
-
-        <div class="card">
-            <div class="card-body">
-                <div class="pie-results"></div>
-            </div>
-        </div>
-    </div>
-</div>
-@endrole
-@endsection
-
-@section('scripts')
-@role('admin')
-<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        var candidates = @json($candidates->pluck('name'));
-        var votes = @json($candidates->pluck('votes_count'));
-
-        // Tambahkan nomor urut ke setiap nama kandidat
-        var numberedCandidates = candidates.map(function(name, index) {
-            return (index + 1) + ". " + name;  // Nomor urut dimulai dari 1
-        });
-
-        console.log(numberedCandidates, votes); // Debug untuk cek hasilnya
-
-        var options = {
-            chart: {
-                type: 'pie',
-                width: '500px'
-            },
-            series: votes,
-            labels: numberedCandidates  // Gunakan nama yang sudah diberi nomor
-        };
-
-        var chart = new ApexCharts(document.querySelector(".pie-results"), options);
-        chart.render();
-    });
-</script>
-
-
-<script>
-    setTimeout(function() {
-        location.reload();
-    }, 5000);
-</script>
-@endrole
+            </section>
+        @endcan
+    @else
+        <ul class="brs surat">
+            <li>
+                <div class="lbr"><h2>Pasangan calon</h2><p>{{ $candidates->count() ? $candidates->count() . ' pasangan sudah didaftarkan.' : 'Belum ada pasangan calon.' }}</p></div>
+                @can('candidate-create')<a href="{{ route('app.candidate.create') }}" class="t pendek">Tambah Pasangan</a>@endcan
+            </li>
+            <li>
+                <div class="lbr"><h2>Pemilih</h2><p>{{ $total ? $total . ' pemilih sudah terdaftar.' : 'Belum ada pemilih.' }}</p></div>
+                @can('voter-create')<a href="{{ route('app.voter.create') }}" class="t pendek">Tambah Pemilih</a>@endcan
+            </li>
+        </ul>
+        <p class="kecil">Pemungutan suara bisa dibuka setelah ada pasangan calon dan pemilih.</p>
+    @endif
+@endif
 @endsection

@@ -1,90 +1,49 @@
 @extends('layouts.app')
 
-@section('title', 'Candidate')
+@section('title', 'Pasangan calon')
 
 @section('content')
-<div class="row">
-
-    @can('candidate-create')
-    <div class="col-md-12">
-        <a href="{{ route('app.candidate.create') }}" class="btn btn-primary mb-3">Add Candidate</a>
+@php($locked = (bool) $election->opened_at)
+<div class="kpl">
+    <div>
+        <h1>Pasangan calon</h1>
+        <p>Urutannya sama dengan surat suara.</p>
     </div>
-    @endcan
-
-    <div class="col-md-12">
-        @include('includes.alert')
-    </div>
-
-    <div class="col-md-12">
-        <div class="card shadow mb-4">
-            <div class="card-header py-3">
-                <h6 class="m-0 font-weight-bold text-primary">Candidate</h6>
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
-                        <thead>
-                            <tr>
-                                <th>Nama</th>
-                                <th>Gambar Paslon</th>
-                                <th>Nama Calon Ketua</th>
-                                <th>Nama Calon Wakil Ketua</th>
-                                <th>Visi Calon</th>
-                                <th>Misi Calon</th>
-                                <th>Nomer Urut</th>
-                                <th>Jumlah Suara</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            @foreach ($candidates as $candidate)
-                            <tr>
-                                <!-- isi sesuai yg ada pada tabel database -->
-                                <td>{{ $candidate->name }}</td>
-                                <td>
-                                    <img src="{{ asset('storage/' . $candidate->image) }}" alt="{{ $candidate->name }}" class="img-thumbnail" width="100">
-
-                                </td>
-                                <td>{{ $candidate->namaKetua }}</td>
-                                <td>{{ $candidate->namaWakilKetua }}</td>
-                                <td>{{ $candidate->visi }}</td>
-                                <td>{{ $candidate->misi }}</td>
-                                <td>{{ $candidate->sort_order }}</td>
-                                <td>{{ $candidate->votes->count() }}</td>
-                                <td>
-
-                                    @can('candidate-update')
-                                    <a href="{{ route('app.candidate.edit', $candidate->id) }}"
-                                        class="btn btn-warning">Edit</a>
-                                    @endcan
-
-                                    <a href="{{ route('app.candidate.show', $candidate->id) }}" class="btn btn-info">Show</a>
-
-                                    @can('candidate-delete')
-                                    <form action="{{ route('app.candidate.destroy', $candidate->id) }}" method="POST"
-                                        class="d-inline">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-danger">Delete</button>
-                                    </form>
-                                    @endcan
-                                </td>
-                            </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
+    @unless ($locked)
+        @can('candidate-create')<a href="{{ route('app.candidate.create') }}" class="t t1">Tambah Pasangan</a>@endcan
+    @endunless
 </div>
-@endsection
-
-@section('scripts')
-<script>
-    $(document).ready(function() {
-        $('#dataTable').DataTable();
-    });
-</script>
+@if ($locked)
+    <p class="st"><x-ikon n="kunci" /><span style="white-space: normal">Terkunci karena pemungutan suara sudah dibuka.</span></p>
+@endif
+@if ($candidates->isEmpty())
+    <p class="surat bantal">Belum ada pasangan calon. Tekan Tambah Pasangan untuk mengisi surat suara.</p>
+@else
+    <ul class="brs surat">
+        @foreach ($candidates as $candidate)
+            <li style="align-items: flex-start">
+                <span class="nmr">{{ $candidate->sort_order }}</span>
+                <img class="foto kcl" src="{{ asset('storage/' . $candidate->image) }}" alt="Foto {{ $candidate->namaKetua }} dan {{ $candidate->namaWakilKetua }}" width="120" height="90" loading="lazy">
+                <div class="lbr">
+                    <h2>{{ $candidate->namaKetua }} dan {{ $candidate->namaWakilKetua }}</h2>
+                    <details>
+                        <summary class="baca">Baca visi dan misi</summary>
+                        <div class="tk">@include('includes.visi')</div>
+                    </details>
+                </div>
+                @unless ($locked)
+                    <div class="ak">
+                        @can('candidate-update')<a href="{{ route('app.candidate.edit', $candidate->id) }}" class="t pendek" aria-label="Ubah pasangan nomor {{ $candidate->sort_order }}">Ubah</a>@endcan
+                        @can('candidate-delete')
+                            <x-tanya id="hapus-{{ $candidate->id }}" :action="route('app.candidate.destroy', $candidate->id)" method="DELETE" kelas="tb pendek" tombol="Hapus" judul="Hapus pasangan nomor {{ $candidate->sort_order }}?" ya="Hapus Pasangan" aria-label="Hapus pasangan nomor {{ $candidate->sort_order }}">
+                                {{ $candidate->namaKetua }} dan {{ $candidate->namaWakilKetua }} hilang dari surat suara. Nomor urut di bawahnya naik satu.
+                            </x-tanya>
+                        @endcan
+                    </div>
+                @endunless
+            </li>
+        @endforeach
+    </ul>
+    @unless ($locked)<p class="kecil">Data pasangan calon terkunci begitu pemungutan suara dibuka.</p>@endunless
+@endif
 @endsection
