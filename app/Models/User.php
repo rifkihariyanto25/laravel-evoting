@@ -53,6 +53,6 @@ class User extends Authenticatable
     // punya halaman yang bisa dikelola, jadi bukan pemilih biasa
     public function isCommittee(): bool
     {
-        return $this->canAny(['candidate-view', 'voter-view', 'vote-update', 'user-view', 'role-view']);
+        return $this->canAny(['candidate-view', 'voter-view', 'vote-update', 'user-view', 'role-view', 'token-create', 'setting-update']);
     }
 }

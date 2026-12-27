@@ -22,7 +22,8 @@ class DashboardController extends Controller
             'election' => $election,
             'total' => Voter::count(),
             'voted' => Voter::whereNotNull('voted_at')->count(),
-            'pending' => Voter::with('user')->whereNull('voted_at')->orderBy('name')->limit(5)->get(),
+            'tokenless' => Voter::whereNull('voted_at')->whereNull('token_created_at')->count(),
+            'pending' => Voter::whereNull('voted_at')->orderBy('name')->limit(5)->get(),
             // perolehan baru dihitung setelah ditutup, panitia pun tidak melihatnya lebih awal
             'candidates' => $election->closed_at ? Candidate::ballot()->withCount('votes')->get() : Candidate::ballot()->get(),
         ]);
@@ -31,7 +32,7 @@ class DashboardController extends Controller
     public function open()
     {
         if (! Candidate::exists() || ! Voter::exists()) {
-            return back()->with('error', 'Tambahkan pasangan calon dan pemilih dulu.');
+            return back()->with('error', 'Tambahkan calon dan pemilih dulu.');
         }
 
         Election::whereNull('opened_at')->update(['opened_at' => now()]);

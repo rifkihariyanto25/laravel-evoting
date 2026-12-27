@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\VoterStoreRequest;
 use App\Http\Requests\VoterUpdateRequest;
+use App\Models\Election;
 use App\Models\User;
 use App\Models\Voter;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Models\Role;
 
@@ -38,14 +40,18 @@ class VoterController extends Controller implements HasMiddleware
         $voters = Voter::with('user')
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
                 ->whereLike('name', "%{$search}%")
+                ->orWhereLike('identity_number', "%{$search}%")
                 ->orWhereHas('user', fn ($query) => $query->whereLike('email', "%{$search}%"))))
             ->when($status === 'belum', fn ($query) => $query->whereNull('voted_at'))
+            ->when($status === 'token', fn ($query) => $query->whereNull('voted_at')->whereNull('token_created_at'))
             ->when($status === 'sudah', fn ($query) => $query->whereNotNull('voted_at'))
             ->orderBy('name')
             ->paginate(25)
             ->withQueryString();
 
-        return view('pages.app.voter.index', compact('voters', 'search', 'status'));
+        $label = Election::current()->identity_label;
+
+        return view('pages.app.voter.index', compact('voters', 'search', 'status', 'label'));
     }
 
     /**
@@ -53,7 +59,7 @@ class VoterController extends Controller implements HasMiddleware
      */
     public function create()
     {
-        return view('pages.app.voter.create');
+        return view('pages.app.voter.create', ['label' => Election::current()->identity_label]);
     }
 
     /**
@@ -64,13 +70,12 @@ class VoterController extends Controller implements HasMiddleware
         try {
             // satu transaksi, supaya akun tidak tertinggal kalau ada langkah yang gagal
             DB::transaction(function () use ($request) {
-                $user = User::create([
-                    'email' => $request->email,
-                    'password' => $request->password,
-                ]);
+                // sandi acak yang tidak diketahui siapa pun, diganti begitu tokennya dibuat
+                $user = User::create(['password' => Str::random(40)]);
 
                 $user->assignRole(Role::findOrCreate('voter', 'web'));
                 $user->voter()->create([
+                    'identity_number' => $request->identity_number ?? str_pad(Voter::nextSequence(), 3, '0', STR_PAD_LEFT),
                     'name' => $request->name,
                 ]);
             });
@@ -79,7 +84,7 @@ class VoterController extends Controller implements HasMiddleware
         } catch (\Exception $e) {
             report($e);
 
-            return back()->withInput($request->except('password'))->with('error', 'Data belum tersimpan karena ada gangguan. Coba lagi.');
+            return back()->withInput()->with('error', 'Data belum tersimpan karena ada gangguan. Coba lagi.');
         }
     }
 
@@ -89,7 +94,9 @@ class VoterController extends Controller implements HasMiddleware
     public function edit(string $id)
     {
         $voter = Voter::findOrFail($id);
-        return view('pages.app.voter.edit', compact('voter'));
+        $label = Election::current()->identity_label;
+
+        return view('pages.app.voter.edit', compact('voter', 'label'));
     }
 
     /**
@@ -98,24 +105,13 @@ class VoterController extends Controller implements HasMiddleware
     public function update(VoterUpdateRequest $request, string $id)
     {
         try {
-            // cari voter mana yg mau diupdate
-            $voter = Voter::findOrFail($id);
-            // cari relasi user nya
-            $voter->user->update([
-                'email' => $request->email,
-                'password' => $request->password ? bcrypt($request->password) : $voter->user->password,
-            ]);
-
-            // update untuk namanya
-            $voter->update([
-                'name' => $request->name
-            ]);
+            Voter::findOrFail($id)->update($request->only('identity_number', 'name'));
 
             return redirect()->route('app.voter.index')->with('success', 'Perubahan pemilih disimpan.');
         } catch (\Exception $e) {
             report($e);
 
-            return back()->withInput($request->except('password'))->with('error', 'Data belum tersimpan karena ada gangguan. Coba lagi.');
+            return back()->withInput()->with('error', 'Data belum tersimpan karena ada gangguan. Coba lagi.');
         }
     }
 

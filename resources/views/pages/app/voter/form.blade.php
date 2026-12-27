@@ -1,11 +1,10 @@
 @php($voter ??= null)
-<form action="{{ $voter ? route('app.voter.update', $voter->id) : route('app.voter.store') }}" method="POST" class="surat bantal tk" style="gap: 20px; max-width: 620px" autocomplete="off">
+@php($sequence = ! $voter && $label === App\Models\Election::GENERIC_LABEL)
+<form action="{{ $voter ? route('app.voter.update', $voter->id) : route('app.voter.store') }}" method="POST" class="surat bantal tk formulir" autocomplete="off">
     @csrf
     @if ($voter) @method('PUT') @endif
     <x-isian name="name" label="Nama lengkap" :value="$voter?->name" maxlength="255" required />
-    <x-isian name="email" label="Email" type="email" :value="$voter?->user->email" required />
-    <x-isian name="password" :label="$voter ? 'Kata sandi baru' : 'Kata sandi awal'" type="password" minlength="8" autocomplete="new-password" :bantuan="$voter ? 'Kosongkan kalau tidak diganti. Paling sedikit 8 karakter.' : 'Paling sedikit 8 karakter. Berikan langsung ke pemilihnya.'" :required="! $voter" />
-    <label class="cek"><input type="checkbox" class="kotak" data-tampilkan="password">Tampilkan kata sandi</label>
+    <x-isian name="identity_number" :label="$label" :value="$voter?->identity_number" maxlength="50" autocapitalize="characters" spellcheck="false" :bantuan="$sequence ? 'Kosongkan untuk memakai nomor urut berikutnya. Jangan isi NIK atau nomor KK.' : ($voter?->token_created_at ? 'Kartu yang sudah dicetak memuat nomor lama. Kalau nomornya diganti, buat kartu baru.' : null)" :required="! $sequence" />
     <div class="jejer">
         <button type="submit" class="t t1">Simpan Pemilih</button>
         <a href="{{ route('app.voter.index') }}" class="t">Batal</a>

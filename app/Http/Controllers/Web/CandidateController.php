@@ -54,7 +54,7 @@ class CandidateController extends Controller implements HasMiddleware
 
         try {
             Candidate::create([
-                'name' => $request->namaKetua . ' dan ' . $request->namaWakilKetua,
+                'name' => $request->namaKetua,
                 'image' => $request->file('image')->store('candidates', 'public'),
                 'namaKetua' => $request->namaKetua,
                 'namaWakilKetua' => $request->namaWakilKetua,
@@ -63,7 +63,7 @@ class CandidateController extends Controller implements HasMiddleware
                 'sort_order' => $request->sort_order,
             ]);
 
-            return redirect()->route('app.candidate.index')->with('success', 'Pasangan calon ditambahkan.');
+            return redirect()->route('app.candidate.index')->with('success', 'Calon ditambahkan.');
         } catch (\Exception $e) {
             report($e);
 
@@ -106,7 +106,7 @@ class CandidateController extends Controller implements HasMiddleware
                 Storage::disk('public')->delete($old);
             }
 
-            return redirect()->route('app.candidate.index')->with('success', 'Perubahan pasangan calon disimpan.');
+            return redirect()->route('app.candidate.index')->with('success', 'Perubahan calon disimpan.');
         } catch (\Exception $e) {
             report($e);
 
@@ -128,7 +128,7 @@ class CandidateController extends Controller implements HasMiddleware
 
             Candidate::where('sort_order', '>', $candidate->sort_order)->decrement('sort_order');
 
-            return redirect()->route('app.candidate.index')->with('success', 'Pasangan calon dihapus.');
+            return redirect()->route('app.candidate.index')->with('success', 'Calon dihapus.');
         } catch (\Exception $e) {
             report($e);
 

@@ -23,7 +23,7 @@
                 </x-tanya>
             @elseif ($total && $candidates->isNotEmpty())
                 <x-tanya id="buka" :action="route('app.election.open')" tombol="Buka Pemungutan Suara" judul="Buka pemungutan suara?" ya="Buka Sekarang">
-                    {{ $total }} pemilih bisa langsung memilih. Data pasangan calon terkunci dan tidak bisa diubah lagi.
+                    {{ $total }} pemilih bisa memilih begitu masuk dengan tokennya.@if ($tokenless) {{ $tokenless }} di antaranya belum punya token.@endif Data calon terkunci dan tidak bisa diubah lagi.
                 </x-tanya>
             @endif
         @endcan
@@ -48,7 +48,7 @@
                     </div>
                     <ul class="brs surat">
                         @foreach ($pending as $voter)
-                            <li><div class="lbr"><strong>{{ $voter->name }}</strong><br><span class="kecil">{{ $voter->user->email }}</span></div></li>
+                            <li><div class="lbr"><strong>{{ $voter->name }}</strong><br><span class="kecil">{{ $election->identity_label }} {{ $voter->identity_number ?? "belum diisi" }}</span></div></li>
                         @endforeach
                     </ul>
                 @endif
@@ -57,15 +57,23 @@
     @else
         <ul class="brs surat">
             <li>
-                <div class="lbr"><h2>Pasangan calon</h2><p>{{ $candidates->count() ? $candidates->count() . ' pasangan sudah didaftarkan.' : 'Belum ada pasangan calon.' }}</p></div>
-                @can('candidate-create')<a href="{{ route('app.candidate.create') }}" class="t pendek">Tambah Pasangan</a>@endcan
+                <div class="lbr"><h2>Calon</h2><p>{{ $candidates->count() ? $candidates->count() . ' calon sudah didaftarkan.' : 'Belum ada calon.' }}</p></div>
+                @can('candidate-create')<a href="{{ route('app.candidate.create') }}" class="t pendek">Tambah Calon</a>@endcan
             </li>
             <li>
                 <div class="lbr"><h2>Pemilih</h2><p>{{ $total ? $total . ' pemilih sudah terdaftar.' : 'Belum ada pemilih.' }}</p></div>
                 @can('voter-create')<a href="{{ route('app.voter.create') }}" class="t pendek">Tambah Pemilih</a>@endcan
             </li>
+            <li>
+                <div class="lbr"><h2>Kartu token</h2><p>{{ ! $total ? "Dibuat setelah ada pemilih." : ($tokenless ? "$tokenless pemilih belum punya token untuk masuk." : "Semua pemilih sudah punya token.") }}</p></div>
+                @can('token-create')<a href="{{ route('app.token.index') }}" class="t pendek">Buat Kartu</a>@endcan
+            </li>
         </ul>
-        <p class="kecil">Pemungutan suara bisa dibuka setelah ada pasangan calon dan pemilih.</p>
+        <p class="kecil">Pemungutan suara bisa dibuka setelah ada calon dan pemilih.</p>
     @endif
 @endif
+<nav class="jejer" aria-label="Pengaturan">
+    @can('setting-update')<a href="{{ route('app.setting.edit') }}" class="t">Pengaturan Pemilihan</a>@endcan
+    <a href="{{ route('app.password.edit') }}" class="t">Ganti Kata Sandi</a>
+</nav>
 @endsection

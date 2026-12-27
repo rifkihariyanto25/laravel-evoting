@@ -137,10 +137,10 @@ class VotingTest extends TestCase
     public function test_the_committee_can_add_edit_and_delete_voters(): void
     {
         $this->actingAs($this->admin());
-        $this->post('/app/voter', ['name' => 'Ani', 'email' => 'ani@contoh.test', 'password' => 'rahasia123'])->assertSessionHas('success');
+        $this->post('/app/voter', ['name' => 'Ani', 'identity_number' => '007'])->assertSessionHas('success');
         $voter = Voter::sole();
 
-        $this->put("/app/voter/{$voter->id}", ['name' => 'Ani B', 'email' => 'ani@contoh.test'])->assertSessionHasNoErrors();
+        $this->put("/app/voter/{$voter->id}", ['name' => 'Ani B', 'identity_number' => '007'])->assertSessionHasNoErrors();
         $this->assertSame('Ani B', $voter->fresh()->name);
 
         $voter->forceFill(['voted_at' => now()])->save();
@@ -150,7 +150,7 @@ class VotingTest extends TestCase
 
         $voter->forceFill(['voted_at' => null])->save();
         $this->delete("/app/voter/{$voter->id}")->assertSessionHas('success');
-        $this->assertNull(User::firstWhere('email', 'ani@contoh.test'));
+        $this->assertNull(User::find($voter->user_id));
     }
 
     public function test_built_in_roles_are_protected_and_custom_roles_limit_access(): void
@@ -171,21 +171,21 @@ class VotingTest extends TestCase
     {
         $this->voter();
         for ($i = 0; $i < 6; $i++) {
-            $response = $this->post('/login', ['email' => 'pemilih1@contoh.test', 'password' => 'salah']);
+            $response = $this->post('/login/panitia', ['email' => 'pemilih1@contoh.test', 'password' => 'salah']);
         }
         $response->assertSessionHasErrors(['email' => 'Terlalu banyak percobaan. Tunggu satu menit, lalu coba lagi.']);
 
-        $this->post('/login', ['email' => 'admin@app.com', 'password' => 'password'])->assertRedirect('/app/dashboard');
+        $this->post('/login/panitia', ['email' => 'admin@app.com', 'password' => 'password'])->assertRedirect('/app/dashboard');
         $this->post('/logout');
         $this->assertGuest();
     }
 
-    public function test_the_election_and_organization_names_come_from_config(): void
+    public function test_the_election_and_organization_names_come_from_the_settings(): void
     {
-        config(['election.organization' => 'Organisasi Uji', 'election.name' => 'Pemilihan Uji']);
+        Election::current()->update(['organization' => 'Organisasi Uji', 'name' => 'Pemilihan Uji']);
         $this->get('/login')->assertOk()->assertSee('Organisasi Uji')->assertSee('| Pemilihan Uji</title>', false);
 
-        config(['election.organization' => null, 'election.name' => null]);
+        Election::current()->update(['organization' => null, 'name' => null]);
         $this->get('/login')->assertOk()->assertSee('| E-Voting</title>', false);
     }
 

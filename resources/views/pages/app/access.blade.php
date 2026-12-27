@@ -54,7 +54,7 @@
             @else
                 @php($held = old('permission', $new ? [] : $role->permissions->pluck('name')->all()))
                 @php($actions = ['view' => 'Lihat', 'create' => 'Tambah', 'update' => 'Ubah', 'delete' => 'Hapus'])
-                @php($modules = ['candidate' => 'Pasangan calon', 'voter' => 'Pemilih', 'user' => 'Pengguna', 'role' => 'Peran'])
+                @php($modules = ['candidate' => 'Calon', 'voter' => 'Pemilih', 'user' => 'Pengguna', 'role' => 'Peran'])
                 <div class="surat bantal">
                     <form action="{{ $new ? route('app.role.store') : route('app.role.update', $role->id) }}" method="POST" class="tk">
                         @csrf
@@ -72,6 +72,8 @@
                             <fieldset class="izin" style="grid-template-columns: 1fr">
                                 <legend>Pemungutan suara</legend>
                                 <label class="cek"><input type="checkbox" class="kotak" name="permission[]" value="vote-update" @checked(in_array('vote-update', $held))>Buka dan tutup</label>
+                                <label class="cek"><input type="checkbox" class="kotak" name="permission[]" value="token-create" @checked(in_array('token-create', $held))>Buat token dan cetak kartu pemilih</label>
+                                <label class="cek"><input type="checkbox" class="kotak" name="permission[]" value="setting-update" @checked(in_array('setting-update', $held))>Ubah pengaturan pemilihan</label>
                             </fieldset>
                         </div>
                         @if ($new ? Auth::user()->can('role-create') : Auth::user()->can('role-update'))

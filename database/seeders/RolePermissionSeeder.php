@@ -35,6 +35,14 @@ class RolePermissionSeeder extends Seeder
             'delete',
         ],
 
+        'token' => [
+            'create',
+        ],
+
+        'setting' => [
+            'update',
+        ],
+
         'user' => [
             'view',
             'create',

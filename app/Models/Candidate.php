@@ -25,6 +25,12 @@ class Candidate extends Model
         return $query->orderBy('sort_order');
     }
 
+    // pemilihan ketua RT/RW atau kelas sering tanpa wakil
+    public function label(): string
+    {
+        return $this->namaWakilKetua ? "{$this->namaKetua} dan {$this->namaWakilKetua}" : $this->namaKetua;
+    }
+
     // relasi vote
     public function votes()
     {

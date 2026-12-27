@@ -18,7 +18,7 @@
             <span class="nmr"><span class="luput">Nomor </span>{{ $candidate->sort_order }}</span>
             <div class="sdn tk8">
                 <div class="kpl">
-                    <h2>{{ $candidate->namaKetua }} dan {{ $candidate->namaWakilKetua }}</h2>
+                    <h2>{{ $candidate->label() }}</h2>
                     <p><strong class="suara">{{ $candidate->votes_count }}</strong> suara, {{ round($share) }}%</p>
                 </div>
                 @if ($useTally)

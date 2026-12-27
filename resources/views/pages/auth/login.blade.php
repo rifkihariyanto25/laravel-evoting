@@ -5,22 +5,13 @@
 @section('content')
 <x-nama />
 <h1>Masuk untuk memilih</h1>
-<form action="{{ route('login.store') }}" method="POST">
+<p>Isi nomor dan token yang tertulis di kartu Anda.</p>
+<form action="{{ route('login.store') }}" method="POST" autocomplete="off">
     @csrf
-    <x-isian name="email" label="Email" type="email" autocomplete="username" required />
-    <div class="f">
-        <label for="password">Kata sandi</label>
-        <div class="sandi">
-            <input id="password" name="password" type="password" autocomplete="current-password" required @error('password') aria-invalid="true" aria-describedby="password-galat" @enderror>
-            <button type="button" data-lihat-sandi aria-label="Tampilkan kata sandi" aria-pressed="false"><x-ikon n="lihat" /></button>
-        </div>
-        @error('password')<span class="salah" id="password-galat">{{ $message }}</span>@enderror
-    </div>
-    <div>
-        <label class="cek"><input type="checkbox" name="remember" value="1" class="kotak">Ingat saya di perangkat ini</label>
-        <p class="kecil">Jangan dicentang kalau perangkat ini dipakai bergantian.</p>
-    </div>
+    <x-isian name="identity_number" :label="$election->identity_label" autocapitalize="characters" spellcheck="false" maxlength="60" required />
+    <x-isian name="token" label="Token" class="token" autocapitalize="characters" spellcheck="false" maxlength="20" bantuan="8 huruf dan angka. Huruf besar atau kecil sama saja, tanda hubung boleh dilewati." required />
     <button type="submit" class="t t1 penuh">Masuk</button>
 </form>
-<p class="kecil">Akun dibuat oleh panitia. Lupa kata sandi atau belum punya akun? Hubungi panitia pemilihan.</p>
+<p class="kecil">Kartu hilang atau token ditolak? Minta kartu baru ke panitia pemilihan.</p>
+<a href="{{ route('login.committee') }}" class="baca">Masuk sebagai admin atau panitia</a>
 @endsection

@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'confirmed' => 'Ulangan :attribute tidak sama.',
+    'current_password' => 'Kata sandi sekarang salah.',
+    'date' => ':attribute tidak sesuai.',
+    'different' => ':attribute harus berbeda dari yang sekarang.',
+    'file' => ':attribute gagal diunggah.',
+    'in' => ':attribute yang dipilih tidak ada.',
     'array' => ':attribute tidak sesuai.',
     'email' => 'Tulis email yang lengkap, misalnya nama@contoh.id.',
     'exists' => ':attribute yang dipilih tidak ada.',
@@ -22,21 +28,28 @@ return [
     'uploaded' => ':attribute gagal diunggah. Coba berkas yang lebih kecil dari 2 MB.',
 
     'custom' => [
-        'candidate_id' => ['required' => 'Pilih satu pasangan calon dulu.'],
+        'file' => ['mimes' => 'Berkas harus CSV.', 'required_without' => 'Pilih berkas CSV dulu.'],
+        'candidate_id' => ['required' => 'Pilih satu calon dulu.'],
     ],
 
     'attributes' => [
-        'candidate_id' => 'Pasangan calon',
+        'candidate_id' => 'Calon',
         'email' => 'Email',
-        'image' => 'Foto berdua',
+        'file' => 'Berkas CSV',
+        'current_password' => 'Kata sandi sekarang',
+        'identity_label' => 'Nomor identitas',
+        'identity_number' => 'Nomor',
+        'image' => 'Foto calon',
         'misi' => 'Misi',
         'name' => 'Nama',
         'namaKetua' => 'Nama calon ketua',
         'namaWakilKetua' => 'Nama calon wakil ketua',
+        'organization' => 'Nama organisasi',
         'password' => 'Kata sandi',
         'permission.*' => 'Izin',
         'role' => 'Peran',
         'sort_order' => 'Nomor urut',
+        'token' => 'Token',
         'visi' => 'Visi',
     ],
 ];

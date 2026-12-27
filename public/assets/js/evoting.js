@@ -26,7 +26,16 @@ lihat?.addEventListener('click', () => {
 document.querySelectorAll('[data-tampilkan]').forEach((kotak) =>
     kotak.addEventListener('change', () => ($(kotak.dataset.tampilkan).type = kotak.checked ? 'text' : 'password')));
 
-// contoh surat suara di formulir pasangan calon
+// kartu token hanya tampil satu kali: ingatkan kalau halamannya ditinggalkan sebelum dicetak
+const cetak = document.querySelector('[data-cetak]');
+if (cetak) {
+    const tahan = (e) => e.preventDefault();
+    addEventListener('beforeunload', tahan);
+    addEventListener('afterprint', () => removeEventListener('beforeunload', tahan));
+    cetak.addEventListener('click', () => print());
+}
+
+// contoh surat suara di formulir calon
 document.querySelectorAll('[data-salin]').forEach((isian) => {
     const tempel = document.querySelector(`[data-tempel="${isian.dataset.salin}"]`);
     const salin = () => (tempel.textContent = isian.value);

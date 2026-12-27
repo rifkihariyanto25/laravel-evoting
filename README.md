@@ -1,10 +1,14 @@
 # Leader Election E-Voting
 
-A web-based information system for electing a leader electronically. The interface is in Indonesian and is designed for phones first. It separates committee and voter access with roles and permissions.
+A web-based information system for electing a leader electronically. One installation serves one organization: a campus, a school, or a neighborhood (RT/RW). The interface is in Indonesian and is designed for phones first. It separates committee and voter access with roles and permissions.
 
 ## Features
 
 - Candidate, voter, user, and role management
+- Voters log in with an identity number (NIM, NIS/NISN, or a voter number) and a random token; the committee logs in with email
+- CSV import of voters with a preview; a file is saved as a whole or not at all
+- Printable A4 token cards; only the hash of a token is stored
+- Login attempts are limited per number
 - A three-step ballot for voters: choose, review, done
 - One vote per voter, enforced by the server
 - Secret ballot: a stored vote has no voter and no time
@@ -35,7 +39,18 @@ php artisan storage:link
 php artisan serve
 ```
 
-Set the database connection in `.env` before running the migrations. Set `ELECTION_ORGANIZATION` and `ELECTION_NAME` there too: voters see them on every page. If the configuration is cached, run `php artisan config:clear` after changing them.
+Set the database connection in `.env` before running the migrations. Set `APP_URL` to the real address, because it is printed on the token cards.
+
+## Running an Election
+
+1. Log in at `/login/panitia` and change the password of the initial admin.
+2. Under **Pengaturan Pemilihan**, set the organization, the election name, and what voters log in with. For RT/RW choose **Nomor Pemilih**: a sequence number is enough, and 16-digit numbers are refused because they look like a NIK or family card number.
+3. Add candidates. The deputy is optional.
+4. Add voters one by one or import a CSV with the columns `nomor` and `nama`, separated by commas or semicolons.
+5. Under **Kartu Token**, create and print the cards, 100 at a time. **A token is shown only once.** A lost card gets a new token, and the old one stops working.
+6. Open the election, then close it to publish the results.
+
+Anyone who can create tokens could log in as a voter who has not voted yet. Give that permission to as few people as possible; the application records who created each batch and when.
 
 ## Upgrading
 
@@ -46,6 +61,8 @@ The migration stops without changing anything if a voter has more than one vote.
 ```sql
 DELETE a FROM votes a JOIN votes b ON a.voter_id = b.voter_id AND a.id > b.id;
 ```
+
+The `2026_12_27_100000_general_election` migration only adds columns. Accounts, votes, and candidates stay as they are, and `ELECTION_ORGANIZATION` and `ELECTION_NAME` are copied from `.env` to the settings page. **Voters can no longer log in with email and password.** Give existing voters a number by editing them, or import a CSV with the columns `nomor`, `nama`, and `email`; existing voters are matched by email. Then print their cards.
 
 Then run:
 

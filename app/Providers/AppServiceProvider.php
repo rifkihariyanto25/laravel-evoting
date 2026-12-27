@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Voter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -23,9 +24,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // dihitung per email, karena satu ruangan pemilih bisa memakai IP yang sama
-        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
-            ->by(Str::lower($request->string('email')) . '|' . $request->ip())
-            ->response(fn () => back()->withInput($request->only('email'))->withErrors(['email' => 'Terlalu banyak percobaan. Tunggu satu menit, lalu coba lagi.'])));
+        RateLimiter::for('login', function (Request $request) {
+            $field = $request->has('email') ? 'email' : 'identity_number';
+            $key = $field === 'email' ? Str::lower($request->string('email')) : (string) Voter::normalizeIdentity($request->string('identity_number'));
+            $reject = fn (string $wait) => fn () => back()->withInput($request->only($field))
+                ->withErrors([$field => "Terlalu banyak percobaan. Tunggu {$wait}, lalu coba lagi."]);
+
+            return [
+                // dihitung per nomor, karena satu ruangan pemilih bisa memakai IP yang sama
+                Limit::perMinute(5)->by("menit|{$key}|" . $request->ip())->response($reject('satu menit')),
+                // tetap berlaku walau penebak berganti-ganti IP
+                Limit::perMinutes(15, 20)->by("nomor|{$key}")->response($reject('15 menit')),
+            ];
+        });
     }
 }

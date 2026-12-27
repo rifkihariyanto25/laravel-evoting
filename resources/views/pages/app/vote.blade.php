@@ -28,17 +28,17 @@
     <div class="surat bantal sempit">
         <p class="st"><x-ikon n="jam" />Belum dibuka</p>
         <h1>Pemungutan suara belum dibuka</h1>
-        <p>{{ $candidates->isEmpty() ? 'Pasangan calon belum diumumkan. Buka lagi halaman ini setelah ada kabar dari panitia.' : 'Tunggu kabar dari panitia. Sambil menunggu, baca dulu visi dan misi tiap pasangan calon.' }}</p>
+        <p>{{ $candidates->isEmpty() ? 'Calon belum diumumkan. Buka lagi halaman ini setelah ada kabar dari panitia.' : 'Tunggu kabar dari panitia. Sambil menunggu, baca dulu visi dan misi tiap calon.' }}</p>
     </div>
     @if ($candidates->isNotEmpty())
-        <h2>Kenali pasangan calon</h2>
+        <h2>Kenali para calon</h2>
         <ul class="calon {{ $candidates->count() < 3 ? 'sedikit' : '' }}">
             @foreach ($candidates as $candidate)
                 <li class="surat" style="padding: 18px; gap: 14px">
-                    <img class="foto" src="{{ asset('storage/' . $candidate->image) }}" alt="Foto {{ $candidate->namaKetua }} dan {{ $candidate->namaWakilKetua }}" width="640" height="480" loading="lazy">
+                    <img class="foto" src="{{ asset('storage/' . $candidate->image) }}" alt="Foto {{ $candidate->label() }}" width="640" height="480" loading="lazy">
                     <div style="display: flex; gap: 14px; align-items: center">
                         <span class="nmr">{{ $candidate->sort_order }}</span>
-                        <div style="min-width: 0"><strong>{{ $candidate->namaKetua }}</strong><br>Wakil: {{ $candidate->namaWakilKetua }}</div>
+                        <div style="min-width: 0"><strong>{{ $candidate->namaKetua }}</strong>@if ($candidate->namaWakilKetua)<br>Wakil: {{ $candidate->namaWakilKetua }}@endif</div>
                     </div>
                     @include('includes.visi')
                 </li>
@@ -51,25 +51,25 @@
         <div id="pilih" class="tk renggang">
             @include('includes.langkah', ['kini' => 1])
             <div class="tk8">
-                <h1 tabindex="-1">Coblos satu pasangan calon</h1>
+                <h1 tabindex="-1">Coblos satu calon</h1>
                 <p class="htg">Klik di mana saja di dalam kotak. Anda masih bisa mengganti sebelum suara dikirim.</p>
                 <p class="snt">Lihat dulu semua calon. Setelah yakin, tekan tombol Coblos. Anda masih bisa membatalkannya.</p>
                 @error('candidate_id')<p class="pesan gagal" role="alert">{{ $message }}</p>@enderror
             </div>
             <noscript><p class="pesan gagal">Nyalakan JavaScript di browser ini supaya pilihan bisa diperiksa dan dikirim.</p></noscript>
             <div class="lembar">
-                <p class="kop"><strong>Surat Suara</strong>@if (config('election.name')) <span>{{ config('election.name') }}</span>@endif</p>
+                <p class="kop"><strong>Surat Suara</strong>@if ($election->name) <span>{{ $election->name }}</span>@endif</p>
                 <fieldset class="calon {{ $candidates->count() < 3 ? 'sedikit' : '' }}">
-                    <legend class="luput">Pasangan calon ketua dan wakil ketua</legend>
+                    <legend class="luput">Daftar calon</legend>
                     @foreach ($candidates as $candidate)
                         <div>
                             <div class="kolom">
                                 <span class="nomor"><span class="luput">Nomor </span>{{ $candidate->sort_order }}</span>
                                 <img class="foto" src="{{ asset('storage/' . $candidate->image) }}" alt="" width="640" height="480" @if ($loop->first) fetchpriority="high" @endif>
-                                <span class="pasang"><strong>{{ $candidate->namaKetua }}</strong><span>Wakil: {{ $candidate->namaWakilKetua }}</span></span>
+                                <span class="pasang"><strong>{{ $candidate->namaKetua }}</strong>@if ($candidate->namaWakilKetua)<span>Wakil: {{ $candidate->namaWakilKetua }}</span>@endif</span>
                                 {{-- di laptop radio menutupi seluruh kotak, di layar sentuh hanya menutupi tombolnya --}}
                                 <div class="aksi">
-                                    <input type="radio" name="candidate_id" value="{{ $candidate->id }}" aria-label="Coblos Nomor {{ $candidate->sort_order }}, {{ $candidate->namaKetua }}, wakil {{ $candidate->namaWakilKetua }}" data-nomor="{{ $candidate->sort_order }}" data-ketua="{{ $candidate->namaKetua }}">
+                                    <input type="radio" name="candidate_id" value="{{ $candidate->id }}" aria-label="Coblos Nomor {{ $candidate->sort_order }}, {{ $candidate->namaKetua }}{{ $candidate->namaWakilKetua ? ", wakil {$candidate->namaWakilKetua}" : "" }}" data-nomor="{{ $candidate->sort_order }}" data-ketua="{{ $candidate->namaKetua }}">
                                     <span class="t t1 cbl" aria-hidden="true">Coblos Nomor {{ $candidate->sort_order }}</span>
                                     <span class="sdhc" aria-hidden="true"><x-ikon n="cek" />Sudah dicoblos</span>
                                     <button type="button" class="t btl" data-batal>Batalkan Coblosan</button>

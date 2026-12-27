@@ -1,8 +1,8 @@
 @php($committee = Auth::user()?->isCommittee())
 @php($menu = array_filter([
-    ['app.dashboard', 'app/dashboard', 'rumah', 'Ringkasan', 'Ringkasan', true],
-    ['app.candidate.index', 'app/candidate*', 'paslon', 'Pasangan Calon', 'Paslon', Auth::user()?->can('candidate-view')],
-    ['app.voter.index', 'app/voter*', 'daftar', 'Pemilih', 'Pemilih', Auth::user()?->can('voter-view')],
+    ['app.dashboard', ['app/dashboard', 'app/setting', 'app/password'], 'rumah', 'Ringkasan', 'Ringkasan', true],
+    ['app.candidate.index', 'app/candidate*', 'paslon', 'Calon', 'Calon', Auth::user()?->can('candidate-view')],
+    ['app.voter.index', ['app/voter*', 'app/token'], 'daftar', 'Pemilih', 'Pemilih', Auth::user()?->can('voter-view')],
     [Auth::user()?->can('user-view') ? 'app.user.index' : 'app.role.index', ['app/user*', 'app/role*'], 'kunci', 'Akses', 'Akses', Auth::user()?->canAny(['user-view', 'role-view'])],
     ['app.vote', 'app/vote', 'cek', 'Memilih', 'Memilih', Auth::user()?->voter],
 ], fn ($item) => $item[5]))
