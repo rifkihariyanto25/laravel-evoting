@@ -80,3 +80,9 @@ php artisan test
 The tests use an in-memory SQLite database and never touch the one in `.env`.
 
 The initial admin account is created by `database/seeders/UserSeeder.php`. Change its password before using the application.
+
+## License
+
+[MIT License](LICENSE). Copyright (c) 2025-2026 Rifki Aditya Hariyanto. Keep this copyright notice when you copy or reuse the code.
+
+This project started from a Laravel starter by [xrafffcode](https://github.com/xrafffcode) (the 2024 commits). That part belongs to its author and is not covered by this license.
